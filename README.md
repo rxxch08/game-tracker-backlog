@@ -1,0 +1,139 @@
+# Backlog Clear
+
+> The video game backlog tracker that tells you **when you'll finally finish your list**.
+
+Full-stack project: REST API (Express + TypeScript + PostgreSQL) and a React frontend.
+
+## Planned features
+
+- **Backlog Clear Date**: estimated date by which you'll have finished your whole backlog, based on your weekly play time
+- **Roulette**: "I have 2 hours tonight" → the next game to play
+- **Yearly Wrapped**: a shareable recap of your gaming year
+- **Public profiles** (`/u/username`) and follows between players
+- **Gamification**: XP, badges, streaks
+
+## Stack
+
+| Layer | Tech |
+| --- | --- |
+| Frontend | React, Vite, TypeScript *(coming soon)* |
+| API | Express, TypeScript, Zod |
+| Database | PostgreSQL 16 |
+| Auth | JWT access token + rotating httpOnly refresh token cookie |
+| Game data | [RAWG API](https://rawg.io/apidocs) |
+| Tests | Vitest, Supertest |
+| Infra | Docker Compose |
+
+## Project structure
+
+```
+backlog-clear/
+├── client/              # React frontend (to be created in a later step)
+├── server/              # Express API
+│   └── src/
+│       ├── config/      # Validated environment variables (Zod), auth settings
+│       ├── controllers/ # Request/response handling
+│       ├── db/          # PostgreSQL pool and transactions
+│       ├── middlewares/ # Error handling, requireAuth
+│       ├── routes/      # API routes (+ integration tests)
+│       ├── schemas/     # Zod validation schemas
+│       ├── services/    # Business logic and SQL
+│       └── utils/       # HTTP errors, asyncHandler, passwords, tokens
+├── db/init.sql          # Database schema
+└── docker-compose.yml
+```
+
+## Getting started
+
+Requirements: Node 22+, Docker.
+
+```bash
+# 1. Environment variables
+cp server/.env.example server/.env
+# → fill in the JWT secrets and your RAWG key
+
+# 2. Database (exposed on host port 5433)
+docker compose up -d db
+
+# 3. API in dev mode
+cd server
+npm install
+npm run dev
+```
+
+Check that everything works: <http://localhost:4000/api/health>
+
+To start over with an empty database (the schema is replayed):
+
+```bash
+docker compose down -v && docker compose up -d db
+```
+
+## Authentication
+
+Short-lived JWT access token (15 min, sent in the `Authorization: Bearer` header) plus a
+rotating refresh token (30 days, stored in an `httpOnly` cookie, only its HMAC hash is kept in the database).
+
+| Method | Route | Description |
+| --- | --- | --- |
+| POST | `/api/auth/register` | Create an account (`username`, `email`, `password`) |
+| POST | `/api/auth/login` | Log in with `identifier` (username or email) and `password` |
+| POST | `/api/auth/refresh` | Exchange the refresh cookie for a new access token (the refresh token is rotated) |
+| POST | `/api/auth/logout` | Revoke the refresh token and clear the cookie |
+| GET | `/api/auth/me` | Current user (requires an access token) |
+
+Security notes:
+
+- Passwords are hashed with bcrypt (12 rounds); unknown users and wrong passwords return the same error
+- Refresh token reuse detection: replaying an already-rotated token signs the user out everywhere
+- Login and register are rate limited (20 requests / 15 min per IP)
+
+Try it from the terminal:
+
+```bash
+curl -i -X POST http://localhost:4000/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"username":"player_one","email":"player@example.com","password":"correct-horse-battery"}'
+
+# Use the accessToken from the response:
+curl http://localhost:4000/api/auth/me -H "Authorization: Bearer <accessToken>"
+```
+## Game search and backlog
+
+All routes below require an access token (`Authorization: Bearer <token>`).
+
+| Method | Route | Description |
+| --- | --- | --- |
+| GET | `/api/games/search?q=zelda&page=1` | Search games on RAWG (results already in your list include an `entryId`) |
+| GET | `/api/entries` | List your backlog. Filters: `status`, `platform`, `genre`, `q` (name). Sort: `sort` (`added`, `updated`, `name`, `rating`, `hours`) + `order`. Pagination: `page`, `limit` (max 100) |
+| POST | `/api/entries` | Add a game: `{ "rawgId": 3328, "status": "backlog", "platform": "PC" }` |
+| GET | `/api/entries/:id` | One entry |
+| PATCH | `/api/entries/:id` | Update `status`, `rating` (1-10), `hoursPlayed`, `review`, `platform`, `startedAt`, `completedAt` (send `null` to clear) |
+| DELETE | `/api/entries/:id` | Remove a game from your list |
+
+How it works:
+
+- The client only sends a `rawgId`: game data is always fetched from RAWG by the server, then cached in Postgres (refreshed after 30 days)
+- Identical searches are cached in memory for 10 minutes to protect the RAWG free quota
+- Moving an entry to `playing` or `completed` fills `startedAt` / `completedAt` automatically (unless you set them)
+- Entries are always scoped to the logged-in user: someone else's entry returns `404`
+- Without `RAWG_API_KEY`, search and add return `503`; if RAWG is down they return `502`
+
+## Tests
+
+Integration tests run against the real Postgres from Docker (`docker compose up -d db` first). RAWG is mocked, so no API key or network is needed:
+
+```bash
+cd server
+npm test
+```
+
+## Roadmap
+
+- [x] 1. Monorepo, Docker Compose, Postgres schema
+- [x] 2. Auth (sign up, log in, refresh)
+- [ ] 3. RAWG search and backlog CRUD
+- [ ] 4. Backlog Clear Date and Roulette
+- [ ] 5. Public profiles and follows
+- [ ] 6. Stats, badges, Wrapped
+- [ ] 7. CI (GitHub Actions), deployment, screenshots
