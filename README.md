@@ -98,10 +98,30 @@ curl -i -X POST http://localhost:4000/api/auth/register \
 # Use the accessToken from the response:
 curl http://localhost:4000/api/auth/me -H "Authorization: Bearer <accessToken>"
 ```
+## Game search and backlog
+
+All routes below require an access token (`Authorization: Bearer <token>`).
+
+| Method | Route | Description |
+| --- | --- | --- |
+| GET | `/api/games/search?q=zelda&page=1` | Search games on RAWG (results already in your list include an `entryId`) |
+| GET | `/api/entries` | List your backlog. Filters: `status`, `platform`, `genre`, `q` (name). Sort: `sort` (`added`, `updated`, `name`, `rating`, `hours`) + `order`. Pagination: `page`, `limit` (max 100) |
+| POST | `/api/entries` | Add a game: `{ "rawgId": 3328, "status": "backlog", "platform": "PC" }` |
+| GET | `/api/entries/:id` | One entry |
+| PATCH | `/api/entries/:id` | Update `status`, `rating` (1-10), `hoursPlayed`, `review`, `platform`, `startedAt`, `completedAt` (send `null` to clear) |
+| DELETE | `/api/entries/:id` | Remove a game from your list |
+
+How it works:
+
+- The client only sends a `rawgId`: game data is always fetched from RAWG by the server, then cached in Postgres (refreshed after 30 days)
+- Identical searches are cached in memory for 10 minutes to protect the RAWG free quota
+- Moving an entry to `playing` or `completed` fills `startedAt` / `completedAt` automatically (unless you set them)
+- Entries are always scoped to the logged-in user: someone else's entry returns `404`
+- Without `RAWG_API_KEY`, search and add return `503`; if RAWG is down they return `502`
 
 ## Tests
 
-Integration tests run against the real Postgres from Docker (`docker compose up -d db` first):
+Integration tests run against the real Postgres from Docker (`docker compose up -d db` first). RAWG is mocked, so no API key or network is needed:
 
 ```bash
 cd server
