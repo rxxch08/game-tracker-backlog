@@ -1,11 +1,11 @@
-import { query } from "../db/pool.js";
+import { query, withTransaction } from "../db/pool.js";
 import type {
   CreateEntryInput,
   EntryStatus,
   ListEntriesQuery,
   UpdateEntryInput,
 } from "../schemas/entries.schemas.js";
-import { conflict, notFound } from "../utils/httpError.js";
+import { badRequest, conflict, notFound } from "../utils/httpError.js";
 import { ensureGame } from "./games.service.js";
 
 type EntryRow = {
@@ -209,44 +209,91 @@ const UPDATABLE_COLUMNS = {
   completedAt: "completed_at",
 } as const;
 
+type CurrentDatesRow = {
+  status: EntryStatus;
+  started_at: string | null;
+  completed_at: string | null;
+  today: string;
+};
+
 export const updateEntry = async (
   userId: string,
   entryId: string,
   input: UpdateEntryInput,
 ): Promise<Entry> => {
-  const params: unknown[] = [];
-  const assignments: string[] = [];
+  await withTransaction(async (client) => {
+    const { rows } = await client.query<CurrentDatesRow>(
+      `SELECT status, started_at::text AS started_at, completed_at::text AS completed_at,
+              CURRENT_DATE::text AS today
+       FROM entries WHERE id = $1 AND user_id = $2 FOR UPDATE`,
+      [entryId, userId],
+    );
+    const current = rows[0];
+    if (!current) {
+      throw notFound("Entry not found");
+    }
 
-  // Only fields present in the request are updated; null clears a nullable field
-  for (const [field, column] of Object.entries(UPDATABLE_COLUMNS)) {
-    const value = input[field as keyof typeof UPDATABLE_COLUMNS];
-    if (value !== undefined) {
+    const leavesCompleted =
+      current.status === "completed" && input.status !== undefined && input.status !== "completed";
+
+    const finalStartedAt =
+      input.startedAt !== undefined
+        ? input.startedAt
+        : (input.status === "playing" || input.status === "completed") && current.started_at === null
+          ? current.today
+          : current.started_at;
+
+    const finalCompletedAt =
+      input.completedAt !== undefined
+        ? input.completedAt
+        : input.status === "completed"
+          ? (current.completed_at ?? current.today)
+          : leavesCompleted
+            ? null
+            : current.completed_at;
+
+    const datesRelevant =
+      input.status !== undefined || input.startedAt !== undefined || input.completedAt !== undefined;
+    if (datesRelevant && finalCompletedAt && finalStartedAt && finalCompletedAt < finalStartedAt) {
+      throw badRequest("completedAt cannot be before startedAt");
+    }
+
+    const params: unknown[] = [];
+    const assignments: string[] = [];
+    const set = (column: string, value: unknown) => {
       params.push(value);
       assignments.push(`${column} = $${params.length}`);
+    };
+
+    // Only fields present in the request are updated; null clears a nullable field
+    for (const [field, column] of Object.entries(UPDATABLE_COLUMNS)) {
+      const value = input[field as keyof typeof UPDATABLE_COLUMNS];
+      if (value !== undefined) {
+        set(column, value);
+      }
     }
-  }
 
-  // Changing the status fills the matching dates, unless the request sets them explicitly
-  const isActive = input.status === "playing" || input.status === "completed";
-  if (isActive && input.startedAt === undefined) {
-    assignments.push("started_at = COALESCE(started_at, CURRENT_DATE)");
-  }
-  if (input.status === "completed" && input.completedAt === undefined) {
-    assignments.push("completed_at = COALESCE(completed_at, CURRENT_DATE)");
-  }
+    if (input.startedAt === undefined && finalStartedAt !== current.started_at) {
+      set("started_at", finalStartedAt);
+    }
+    if (input.completedAt === undefined && finalCompletedAt !== current.completed_at) {
+      set("completed_at", finalCompletedAt);
+    }
 
-  params.push(entryId, userId);
-  const { rows } = await query<{ id: string }>(
-    `UPDATE entries
-     SET ${assignments.join(", ")}, updated_at = now()
-     WHERE id = $${params.length - 1} AND user_id = $${params.length}
-     RETURNING id`,
-    params,
-  );
+    params.push(entryId, userId);
+    const updated = await client.query<{ id: string }>(
+      `UPDATE entries
+       SET ${assignments.join(", ")}, updated_at = now()
+       WHERE id = $${params.length - 1} AND user_id = $${params.length}
+       RETURNING id`,
+      params,
+    );
 
-  if (!rows[0]) {
-    throw notFound("Entry not found");
-  }
+    if (!updated.rows[0]) {
+      throw notFound("Entry not found");
+    }
+  });
+
   return getEntry(userId, entryId);
 };
 

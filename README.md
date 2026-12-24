@@ -116,6 +116,8 @@ How it works:
 - The client only sends a `rawgId`: game data is always fetched from RAWG by the server, then cached in Postgres (refreshed after 30 days)
 - Identical searches are cached in memory for 10 minutes to protect the RAWG free quota
 - Moving an entry to `playing` or `completed` fills `startedAt` / `completedAt` automatically (unless you set them)
+- Leaving `completed` clears `completedAt` when the stored status is `completed` and the request does not set `completedAt`
+- When a PATCH touches `status`, `startedAt` or `completedAt`, `completedAt` must not be before `startedAt` (comparing the final stored, explicit and auto-filled dates); otherwise the update returns `400`
 - Entries are always scoped to the logged-in user: someone else's entry returns `404`
 - Without `RAWG_API_KEY`, search and add return `503`; if RAWG is down they return `502`
 
