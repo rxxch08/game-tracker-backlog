@@ -132,7 +132,7 @@ npm test
 
 - [x] 1. Monorepo, Docker Compose, Postgres schema
 - [x] 2. Auth (sign up, log in, refresh)
-- [ ] 3. RAWG search and backlog CRUD
+- [x] 3. RAWG search and backlog CRUD
 - [ ] 4. Backlog Clear Date and Roulette
 - [ ] 5. Public profiles and follows
 - [ ] 6. Stats, badges, Wrapped
