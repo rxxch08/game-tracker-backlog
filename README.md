@@ -135,6 +135,21 @@ How it works:
 - Entries are always scoped to the logged-in user: someone else's entry returns `404`
 - Without `RAWG_API_KEY`, search and add return `503`; if RAWG is down they return `502`
 
+## Backlog Clear Date
+
+| Method | Route | Description |
+| --- | --- | --- |
+| GET | `/api/stats/clear-date` | Estimated date when the remaining backlog will be finished |
+
+How it works:
+
+- Only entries with status `backlog` or `playing` are counted
+- Each game's duration is `games.playtime_hours`, or `DEFAULT_PLAYTIME_HOURS` (`10`) when RAWG has no playtime data
+- Remaining hours per game are `max(duration - hoursPlayed, 0)`
+- `clearDate = CURRENT_DATE + ceil(total remaining hours / weeklyHours * 7)` (formatted as `YYYY-MM-DD`), or `null` when nothing remains
+- The response contains `clearDate`, `remainingHours`, `weeklyHours`, `gameCount` and `estimatedGameCount` (the number of games computed with the default duration)
+- Change `weeklyHours` with `PATCH /api/users/me` to adjust the estimate
+
 ## Tests
 
 Integration tests run against the real Postgres from Docker (`docker compose up -d db` first). RAWG is mocked, so no API key or network is needed:
