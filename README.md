@@ -98,6 +98,20 @@ curl -i -X POST http://localhost:4000/api/auth/register \
 # Use the accessToken from the response:
 curl http://localhost:4000/api/auth/me -H "Authorization: Bearer <accessToken>"
 ```
+
+## Profile
+
+| Method | Route | Description |
+| --- | --- | --- |
+| PATCH | `/api/users/me` | Update `weeklyHours` (hours per week, `> 0`, `<= 168`, at most 2 decimal places; defaults to `10`) |
+
+```bash
+curl -X PATCH http://localhost:4000/api/users/me \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{"weeklyHours": 12.5}'
+```
+
 ## Game search and backlog
 
 All routes below require an access token (`Authorization: Bearer <token>`).

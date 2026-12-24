@@ -10,7 +10,7 @@ import {
   signAccessToken,
 } from "../utils/tokens.js";
 
-type UserRow = {
+export type UserRow = {
   id: string;
   username: string;
   email: string;
@@ -42,7 +42,7 @@ export type Session = {
 };
 
 // Never expose password_hash: every user leaving the service goes through this mapper
-const toPublicUser = (row: UserRow): PublicUser => ({
+export const toPublicUser = (row: UserRow): PublicUser => ({
   id: row.id,
   username: row.username,
   email: row.email,
