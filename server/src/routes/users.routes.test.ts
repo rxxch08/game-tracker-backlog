@@ -1,37 +1,84 @@
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../app.js";
+import { ENTRY_STATUSES } from "../schemas/entries.schemas.js";
 import { pool, query } from "../db/pool.js";
-import { bearer, createSuffix, registerUser, type TestUser } from "../test/helpers.js";
+import {
+  bearer,
+  createSuffix,
+  mockRawg,
+  registerUser,
+  type RawgFixture,
+  type TestUser,
+} from "../test/helpers.js";
 
 const app = createApp();
 const suffix = createSuffix();
 
+const ID_RANGE_START = 9_500_000;
+const ID_RANGE_END = 9_600_000;
+const CATALOG: RawgFixture[] = Array.from({ length: 12 }, (_, index) => ({
+  id: ID_RANGE_START + index + 1,
+  slug: `profile-game-${index + 1}`,
+  name: `Profile Game ${index + 1}`,
+  ...(index % 2 === 0 ? { background_image: `https://example.com/game-${index + 1}.jpg` } : {}),
+  ...(index % 3 === 0 ? { playtime: 10 } : {}),
+}));
+
 describe("users API", () => {
   let owner: TestUser;
   let stranger: TestUser;
+  let hidden: TestUser;
 
   const auth = (user: TestUser) => ({ Authorization: bearer(user) });
 
+  const addEntry = async (user: TestUser, rawgId: number, status: string, rating?: number) => {
+    const created = await request(app)
+      .post("/api/entries")
+      .set(auth(user))
+      .send({ rawgId, status });
+    expect(created.status).toBe(201);
+    const id = created.body.entry.id as string;
+    if (rating !== undefined) {
+      const rated = await request(app).patch(`/api/entries/${id}`).set(auth(user)).send({ rating });
+      expect(rated.status).toBe(200);
+    }
+    return id;
+  };
+
   beforeAll(async () => {
+    mockRawg(CATALOG);
     owner = await registerUser(app, `u_owner_${suffix}`);
     stranger = await registerUser(app, `u_other_${suffix}`);
+    hidden = await registerUser(app, `u_hidden_${suffix}`);
   });
 
   beforeEach(async () => {
+    await query("DELETE FROM follows WHERE follower_id IN ($1, $2, $3) OR followed_id IN ($1, $2, $3)", [
+      owner.id,
+      stranger.id,
+      hidden.id,
+    ]);
+    await query("DELETE FROM entries WHERE user_id IN ($1, $2, $3)", [
+      owner.id,
+      stranger.id,
+      hidden.id,
+    ]);
     await query(
       `UPDATE users
        SET weekly_hours = 10, display_name = NULL, bio = NULL, is_public = TRUE
-       WHERE id IN ($1, $2)`,
-      [owner.id, stranger.id],
+       WHERE id IN ($1, $2, $3)`,
+      [owner.id, stranger.id, hidden.id],
     );
   });
 
   afterAll(async () => {
-    await query("DELETE FROM users WHERE username LIKE $1 OR username LIKE $2", [
-      `u_owner_${suffix}%`,
-      `u_other_${suffix}%`,
+    await query("DELETE FROM users WHERE username LIKE $1", [`u_%_${suffix}`]);
+    await query("DELETE FROM games WHERE rawg_id >= $1 AND rawg_id < $2", [
+      ID_RANGE_START,
+      ID_RANGE_END,
     ]);
+    vi.restoreAllMocks();
     await pool.end();
   });
 
@@ -153,6 +200,105 @@ describe("users API", () => {
         .send({ displayName, bio });
       expect(res.status).toBe(200);
       expect(res.body.user).toMatchObject({ displayName, bio });
+    });
+  });
+
+  describe("GET /api/users/:username", () => {
+    it("does not conflict with PATCH /api/users/me", async () => {
+      const unauthenticated = await request(app).patch("/api/users/me").send({ isPublic: false });
+      expect(unauthenticated.status).toBe(401);
+
+      const authenticated = await request(app)
+        .patch("/api/users/me")
+        .set(auth(owner))
+        .send({ isPublic: false });
+      expect(authenticated.status).toBe(200);
+
+      const getMe = await request(app).get("/api/users/me");
+      expect(getMe.status).toBe(404);
+    });
+
+    it("returns a public profile without authentication or sensitive fields", async () => {
+      const set = await request(app)
+        .patch("/api/users/me")
+        .set(auth(owner))
+        .send({ displayName: "Player One", bio: "Speedrunner" });
+      expect(set.status).toBe(200);
+
+      const res = await request(app).get(`/api/users/${owner.username.toUpperCase()}`);
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        username: owner.username,
+        displayName: "Player One",
+        bio: "Speedrunner",
+        gameCounts: Object.fromEntries(ENTRY_STATUSES.map((status) => [status, 0])),
+        followers: 0,
+        following: 0,
+        recentEntries: [],
+      });
+
+      const serialized = JSON.stringify(res.body);
+      for (const forbidden of [owner.id, "email", "password", "weeklyHours", "weekly_hours"]) {
+        expect(serialized).not.toContain(forbidden);
+      }
+    });
+
+    it("returns the same 404 for private and unknown profiles", async () => {
+      await query("UPDATE users SET is_public = FALSE WHERE id = $1", [owner.id]);
+      const privateRes = await request(app).get(`/api/users/${owner.username}`);
+      const missingRes = await request(app).get("/api/users/nobody_here_xyz");
+
+      expect(privateRes.status).toBe(404);
+      expect(missingRes.status).toBe(404);
+      expect(privateRes.body).toEqual(missingRes.body);
+    });
+
+    it("reports game counts per status and the 10 most recently updated entries", async () => {
+      const ids: string[] = [];
+      for (let i = 0; i < 11; i++) {
+        ids.push(await addEntry(owner, CATALOG[i]!.id, ENTRY_STATUSES[i % 4]!));
+      }
+      await request(app).patch(`/api/entries/${ids[0]}`).set(auth(owner)).send({ rating: 9 });
+      // Give each entry a distinct, known update time to make the ordering deterministic
+      for (let i = 0; i < ids.length; i++) {
+        await query("UPDATE entries SET updated_at = $2::timestamptz WHERE id = $1", [
+          ids[i],
+          new Date(Date.now() - i * 60_000),
+        ]);
+      }
+      await addEntry(stranger, CATALOG[11]!.id, "completed");
+
+      const res = await request(app).get(`/api/users/${owner.username}`);
+      expect(res.status).toBe(200);
+      expect(res.body.gameCounts).toEqual({
+        backlog: 3,
+        playing: 3,
+        completed: 3,
+        dropped: 2,
+      });
+      expect(res.body.recentEntries).toHaveLength(10);
+      expect(res.body.recentEntries.map((entry: { name: string }) => entry.name)).toEqual(
+        CATALOG.slice(0, 10).map((game) => game.name),
+      );
+      expect(res.body.recentEntries[0]).toEqual({
+        name: CATALOG[0]!.name,
+        coverUrl: "https://example.com/game-1.jpg",
+        status: "backlog",
+        rating: 9,
+      });
+    });
+
+    it("counts only public followers and followed profiles", async () => {
+      await query("UPDATE users SET is_public = FALSE WHERE id = $1", [hidden.id]);
+      await query(
+        `INSERT INTO follows (follower_id, followed_id) VALUES ($1, $2), ($3, $2), ($2, $1), ($2, $3)`,
+        [stranger.id, owner.id, hidden.id],
+      );
+
+      const res = await request(app).get(`/api/users/${owner.username}`);
+      expect(res.status).toBe(200);
+      expect(res.body.followers).toBe(1);
+      expect(res.body.following).toBe(1);
     });
   });
 });

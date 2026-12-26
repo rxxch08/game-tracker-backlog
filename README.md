@@ -104,6 +104,9 @@ curl http://localhost:4000/api/auth/me -H "Authorization: Bearer <accessToken>"
 | Method | Route | Description |
 | --- | --- | --- |
 | PATCH | `/api/users/me` | Update your profile: `weeklyHours` (`> 0`, `<= 168`, at most 2 decimal places; defaults to `10`), `displayName` (`<= 50`), `bio` (`<= 280`), `isPublic`. At least one field required; `null` clears `displayName` and `bio` |
+| GET | `/api/users/:username` | Public profile (no auth): `username`, `displayName`, `bio`, `gameCounts` (per status), `followers`, `following` and the 10 most recently updated entries (name, cover, status, rating) |
+
+Private and unknown profiles return the same `404`; `email`, `password_hash`, `weekly_hours` and internal ids are never exposed. Follower/following counts only include public profiles.
 
 ```bash
 curl -X PATCH http://localhost:4000/api/users/me \

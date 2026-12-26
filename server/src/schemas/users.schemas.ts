@@ -18,4 +18,6 @@ export const updateUserSchema = z
     "At least one field is required",
   );
 
+export const usernameParamSchema = z.string().trim().min(1).max(100);
+
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
