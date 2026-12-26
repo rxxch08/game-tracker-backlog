@@ -157,6 +157,14 @@ How it works:
 - The response contains `clearDate`, `remainingHours`, `weeklyHours`, `gameCount` and `estimatedGameCount` (the number of games computed with the default duration)
 - Change `weeklyHours` with `PATCH /api/users/me` to adjust the estimate
 
+## Backlog Statistics
+
+| Method | Route | Description |
+| --- | --- | --- |
+| GET | `/api/stats` | Statistics for your backlog (authenticated) |
+
+The response contains `gameCounts` (per status), `totalHours` (sum of `hoursPlayed`), `averageRating` (`null` when no game is rated), `completionRate` (`completed / total`, a fraction between 0 and 1, `0` when empty) and `topGenres` (up to 5 `{ genre, count }` entries, ties sorted alphabetically).
+
 ## Roulette
 
 | Method | Route | Description |

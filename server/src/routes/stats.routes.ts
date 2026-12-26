@@ -7,4 +7,5 @@ export const statsRouter = Router();
 
 statsRouter.use(requireAuth);
 
+statsRouter.get("/", asyncHandler(statsController.stats));
 statsRouter.get("/clear-date", asyncHandler(statsController.clearDate));

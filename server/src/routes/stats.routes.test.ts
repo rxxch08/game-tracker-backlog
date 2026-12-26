@@ -22,6 +22,19 @@ const SHORT = 9_300_002;
 const NO_DATA = 9_300_003;
 const DONE = 9_300_004;
 const DROPPED = 9_300_005;
+const GENRE_A = 9_300_011;
+const GENRE_B = 9_300_012;
+const GENRE_C = 9_300_013;
+const GENRE_D = 9_300_014;
+const GENRE_E = 9_300_015;
+const GENRE_F = 9_300_016;
+const GENRE_G = 9_300_017;
+const genreFixture = (id: number, genres: string[]): RawgFixture => ({
+  id,
+  slug: `stats-genre-${id}`,
+  name: `Stats Genre ${id}`,
+  genres: genres.map((name) => ({ name })),
+});
 
 const CATALOG: RawgFixture[] = [
   { id: LONG, slug: "stats-long", name: "Stats Long", playtime: 20 },
@@ -29,6 +42,13 @@ const CATALOG: RawgFixture[] = [
   { id: NO_DATA, slug: "stats-no-data", name: "Stats No Data" },
   { id: DONE, slug: "stats-done", name: "Stats Done", playtime: 100 },
   { id: DROPPED, slug: "stats-dropped", name: "Stats Dropped", playtime: 50 },
+  genreFixture(GENRE_A, ["RPG", "Action"]),
+  genreFixture(GENRE_B, ["RPG", "Strategy"]),
+  genreFixture(GENRE_C, ["Action", "Indie"]),
+  genreFixture(GENRE_D, ["RPG", "Strategy"]),
+  genreFixture(GENRE_E, ["Puzzle"]),
+  genreFixture(GENRE_F, ["Racing"]),
+  genreFixture(GENRE_G, ["Simulation"]),
 ];
 
 const expectedDate = async (days: number) => {
@@ -45,18 +65,24 @@ describe("stats API", () => {
 
   const auth = (u: TestUser) => ({ Authorization: bearer(u) });
 
-  const add = async (u: TestUser, rawgId: number, status: string, hoursPlayed = 0) => {
+  const add = async (
+    u: TestUser,
+    rawgId: number,
+    status: string,
+    hoursPlayed = 0,
+    rating?: number,
+  ) => {
     const created = await request(app)
       .post("/api/entries")
       .set(auth(u))
       .send({ rawgId, status });
     expect(created.status).toBe(201);
     const id = created.body.entry.id as string;
-    if (hoursPlayed > 0) {
-      const updated = await request(app)
-        .patch(`/api/entries/${id}`)
-        .set(auth(u))
-        .send({ hoursPlayed });
+    const patch: { hoursPlayed?: number; rating?: number } = {};
+    if (hoursPlayed > 0) patch.hoursPlayed = hoursPlayed;
+    if (rating !== undefined) patch.rating = rating;
+    if (Object.keys(patch).length > 0) {
+      const updated = await request(app).patch(`/api/entries/${id}`).set(auth(u)).send(patch);
       expect(updated.status).toBe(200);
     }
   };
@@ -187,6 +213,69 @@ describe("stats API", () => {
         weeklyHours: 20,
         gameCount: 1,
         estimatedGameCount: 0,
+      });
+    });
+  });
+
+  describe("GET /api/stats", () => {
+    it("requires authentication", async () => {
+      const res = await request(app).get("/api/stats");
+      expect(res.status).toBe(401);
+    });
+
+    it("returns empty stats for an empty backlog", async () => {
+      const res = await request(app).get("/api/stats").set(auth(user));
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        gameCounts: { backlog: 0, playing: 0, completed: 0, dropped: 0 },
+        totalHours: 0,
+        averageRating: null,
+        completionRate: 0,
+        topGenres: [],
+      });
+    });
+
+    it("computes counts, hours, average rating, completion rate and top 5 genres", async () => {
+      await add(user, GENRE_A, "backlog", 4, 8);
+      await add(user, GENRE_B, "playing", 2, 10);
+      await add(user, GENRE_C, "completed", 12, 6);
+      await add(user, GENRE_D, "completed", 3);
+      await add(user, GENRE_E, "dropped", 1, 4);
+      await add(user, GENRE_F, "backlog");
+      await add(user, GENRE_G, "backlog");
+
+      const res = await request(app).get("/api/stats").set(auth(user));
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        gameCounts: { backlog: 3, playing: 1, completed: 2, dropped: 1 },
+        totalHours: 22,
+        averageRating: 7,
+        completionRate: 2 / 7,
+        topGenres: [
+          { genre: "RPG", count: 3 },
+          { genre: "Action", count: 2 },
+          { genre: "Strategy", count: 2 },
+          { genre: "Indie", count: 1 },
+          { genre: "Puzzle", count: 1 },
+        ],
+      });
+    });
+
+    it("only includes the current user's entries", async () => {
+      await add(other, GENRE_A, "completed", 10, 10);
+      await add(user, GENRE_B, "backlog", 1, 5);
+
+      const res = await request(app).get("/api/stats").set(auth(user));
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        gameCounts: { backlog: 1, playing: 0, completed: 0, dropped: 0 },
+        totalHours: 1,
+        averageRating: 5,
+        completionRate: 0,
+        topGenres: [
+          { genre: "RPG", count: 1 },
+          { genre: "Strategy", count: 1 },
+        ],
       });
     });
   });

@@ -1,5 +1,6 @@
 import { DEFAULT_PLAYTIME_HOURS } from "../config/backlog.js";
 import { query } from "../db/pool.js";
+import { ENTRY_STATUSES, type EntryStatus } from "../schemas/entries.schemas.js";
 import { notFound } from "../utils/httpError.js";
 
 type ClearDateRow = {
@@ -57,5 +58,59 @@ export const getClearDate = async (userId: string) => {
     weeklyHours: weeklyHundredths / 100,
     gameCount: rows.length,
     estimatedGameCount: rows.filter((row) => row.uses_default).length,
+  };
+};
+
+type StatsSummaryRow = {
+  total_entries: string;
+  total_hours: number;
+  average_rating: number | null;
+};
+type StatusCountRow = { status: EntryStatus; count: string };
+type GenreCountRow = { genre: string; count: string };
+
+export const getStats = async (userId: string) => {
+  const [summaryResult, statusResult, genreResult] = await Promise.all([
+    query<StatsSummaryRow>(
+      `SELECT count(*) AS total_entries,
+              COALESCE(SUM(e.hours_played), 0)::float8 AS total_hours,
+              AVG(e.rating)::float8 AS average_rating
+       FROM entries e
+       WHERE e.user_id = $1`,
+      [userId],
+    ),
+    query<StatusCountRow>(
+      "SELECT status, count(*) FROM entries WHERE user_id = $1 GROUP BY status",
+      [userId],
+    ),
+    query<GenreCountRow>(
+      `SELECT genre_list.genre, count(*) AS count
+       FROM entries e
+       JOIN games g ON g.id = e.game_id
+       CROSS JOIN LATERAL unnest(g.genres) AS genre_list(genre)
+       WHERE e.user_id = $1
+       GROUP BY genre_list.genre
+       ORDER BY count(*) DESC, genre_list.genre ASC
+       LIMIT 5`,
+      [userId],
+    ),
+  ]);
+
+  const summary = summaryResult.rows[0]!;
+  const gameCounts = Object.fromEntries(
+    ENTRY_STATUSES.map((status) => [status, 0]),
+  ) as Record<EntryStatus, number>;
+  for (const row of statusResult.rows) {
+    gameCounts[row.status] = Number(row.count);
+  }
+  const total = Number(summary.total_entries);
+
+  return {
+    gameCounts,
+    totalHours: Math.round(summary.total_hours * 100) / 100,
+    averageRating:
+      summary.average_rating === null ? null : Math.round(summary.average_rating * 100) / 100,
+    completionRate: total === 0 ? 0 : gameCounts.completed / total,
+    topGenres: genreResult.rows.map((row) => ({ genre: row.genre, count: Number(row.count) })),
   };
 };
