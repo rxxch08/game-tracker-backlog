@@ -114,3 +114,79 @@ export const getStats = async (userId: string) => {
     topGenres: genreResult.rows.map((row) => ({ genre: row.genre, count: Number(row.count) })),
   };
 };
+
+type CompletedGameRow = {
+  name: string;
+  cover_url: string | null;
+  rating: number | null;
+  hours_played: number;
+  completed_at: string;
+  genres: string[];
+};
+
+const toWrappedGame = (row: CompletedGameRow) => ({
+  name: row.name,
+  coverUrl: row.cover_url,
+  rating: row.rating,
+  hoursPlayed: row.hours_played,
+  completedAt: row.completed_at,
+  genres: row.genres,
+});
+
+export const getWrapped = async (userId: string, year?: number) => {
+  let selectedYear = year;
+  if (selectedYear === undefined) {
+    const dateResult = await query<{ year: number }>(
+      "SELECT EXTRACT(YEAR FROM CURRENT_DATE)::int AS year",
+    );
+    selectedYear = dateResult.rows[0]!.year;
+  }
+
+  const [gamesResult, topRatedResult, genreResult] = await Promise.all([
+    query<CompletedGameRow>(
+      `SELECT g.name, g.cover_url, e.rating, e.hours_played::float8 AS hours_played,
+              e.completed_at::text AS completed_at, g.genres
+       FROM entries e
+       JOIN games g ON g.id = e.game_id
+       WHERE e.user_id = $1 AND e.completed_at IS NOT NULL
+         AND EXTRACT(YEAR FROM e.completed_at) = $2
+       ORDER BY e.completed_at DESC, e.id DESC`,
+      [userId, selectedYear],
+    ),
+    query<CompletedGameRow>(
+      `SELECT g.name, g.cover_url, e.rating, e.hours_played::float8 AS hours_played,
+              e.completed_at::text AS completed_at, g.genres
+       FROM entries e
+       JOIN games g ON g.id = e.game_id
+       WHERE e.user_id = $1 AND e.completed_at IS NOT NULL AND e.rating IS NOT NULL
+         AND EXTRACT(YEAR FROM e.completed_at) = $2
+       ORDER BY e.rating DESC, e.id ASC
+       LIMIT 3`,
+      [userId, selectedYear],
+    ),
+    query<{ genre: string }>(
+      `SELECT genre_list.genre
+       FROM entries e
+       JOIN games g ON g.id = e.game_id
+       CROSS JOIN LATERAL unnest(g.genres) AS genre_list(genre)
+       WHERE e.user_id = $1 AND e.completed_at IS NOT NULL
+         AND EXTRACT(YEAR FROM e.completed_at) = $2
+       GROUP BY genre_list.genre
+       ORDER BY count(*) DESC, genre_list.genre ASC
+       LIMIT 1`,
+      [userId, selectedYear],
+    ),
+  ]);
+
+  const games = gamesResult.rows.map(toWrappedGame);
+  const totalHours = Math.round(games.reduce((sum, game) => sum + game.hoursPlayed, 0) * 100) / 100;
+
+  return {
+    year: selectedYear,
+    completedGames: games,
+    completedCount: games.length,
+    totalHoursOnCompleted: totalHours,
+    topRated: topRatedResult.rows.map(toWrappedGame),
+    topGenre: genreResult.rows[0]?.genre ?? null,
+  };
+};

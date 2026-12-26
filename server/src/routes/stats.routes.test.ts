@@ -279,4 +279,116 @@ describe("stats API", () => {
       });
     });
   });
+
+  describe("GET /api/stats/wrapped", () => {
+    const addCompleted = async (
+      u: TestUser,
+      rawgId: number,
+      hoursPlayed: number,
+      rating: number | undefined,
+      completedAt: string,
+    ) => {
+      const created = await request(app)
+        .post("/api/entries")
+        .set(auth(u))
+        .send({ rawgId, status: "backlog" });
+      expect(created.status).toBe(201);
+      const id = created.body.entry.id as string;
+      const patch: {
+        status: string;
+        hoursPlayed: number;
+        rating?: number;
+        startedAt: string;
+        completedAt: string;
+      } = {
+        status: "completed",
+        hoursPlayed,
+        startedAt: completedAt,
+        completedAt,
+      };
+      if (rating !== undefined) patch.rating = rating;
+      const updated = await request(app).patch(`/api/entries/${id}`).set(auth(u)).send(patch);
+      expect(updated.status).toBe(200);
+    };
+
+    it("requires authentication", async () => {
+      const res = await request(app).get("/api/stats/wrapped");
+      expect(res.status).toBe(401);
+    });
+
+    it.each(["year=abc", "year=0", "year=1969", "year=10000", "year="])(
+      "rejects invalid year (%s) with 400",
+      async (queryString) => {
+        const res = await request(app).get(`/api/stats/wrapped?${queryString}`).set(auth(user));
+        expect(res.status).toBe(400);
+      },
+    );
+
+    it("returns empty values for a year without completed games", async () => {
+      await add(user, GENRE_A, "playing");
+      await addCompleted(other, GENRE_B, 10, 10, "2026-02-01");
+
+      const res = await request(app).get("/api/stats/wrapped?year=2026").set(auth(user));
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        year: 2026,
+        completedGames: [],
+        completedCount: 0,
+        totalHoursOnCompleted: 0,
+        topRated: [],
+        topGenre: null,
+      });
+    });
+
+    it("defaults to the year of CURRENT_DATE from the database", async () => {
+      const { rows } = await query<{ today: string }>("SELECT CURRENT_DATE::text AS today");
+      const today = rows[0]!.today;
+      const currentYear = Number(today.slice(0, 4));
+      await addCompleted(user, GENRE_A, 3, 8, today);
+
+      const res = await request(app).get("/api/stats/wrapped").set(auth(user));
+      expect(res.status).toBe(200);
+      expect(res.body.year).toBe(currentYear);
+      expect(res.body.completedCount).toBe(1);
+      expect(res.body.totalHoursOnCompleted).toBe(3);
+      expect(res.body.completedGames[0].completedAt).toBe(today);
+    });
+
+    it("summarizes games completed in the requested year", async () => {
+      await addCompleted(user, GENRE_A, 12, 9, "2026-01-10");
+      await addCompleted(user, GENRE_B, 5, 10, "2026-03-05");
+      await addCompleted(user, GENRE_C, 8, 7, "2026-06-20");
+      await addCompleted(user, GENRE_D, 4, undefined, "2026-09-01");
+      await addCompleted(user, GENRE_E, 6, 9, "2026-11-11");
+      await addCompleted(user, GENRE_F, 50, 10, "2025-12-31");
+      await add(user, GENRE_G, "playing");
+      await addCompleted(other, LONG, 99, 10, "2026-04-01");
+
+      const res = await request(app).get("/api/stats/wrapped?year=2026").set(auth(user));
+      expect(res.status).toBe(200);
+      expect(res.body.completedCount).toBe(5);
+      expect(res.body.totalHoursOnCompleted).toBe(35);
+      expect(res.body.topGenre).toBe("RPG");
+      expect(res.body.completedGames.map((game: { name: string }) => game.name)).toEqual([
+        "Stats Genre 9300015",
+        "Stats Genre 9300014",
+        "Stats Genre 9300013",
+        "Stats Genre 9300012",
+        "Stats Genre 9300011",
+      ]);
+      expect(res.body.completedGames[0]).toEqual({
+        name: "Stats Genre 9300015",
+        coverUrl: null,
+        rating: 9,
+        hoursPlayed: 6,
+        completedAt: "2026-11-11",
+        genres: ["Puzzle"],
+      });
+      expect(res.body.topRated.map((game: { name: string }) => game.name)).toEqual([
+        "Stats Genre 9300012",
+        "Stats Genre 9300011",
+        "Stats Genre 9300015",
+      ]);
+    });
+  });
 });

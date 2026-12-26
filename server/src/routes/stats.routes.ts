@@ -9,3 +9,4 @@ statsRouter.use(requireAuth);
 
 statsRouter.get("/", asyncHandler(statsController.stats));
 statsRouter.get("/clear-date", asyncHandler(statsController.clearDate));
+statsRouter.get("/wrapped", asyncHandler(statsController.wrapped));

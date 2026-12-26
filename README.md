@@ -162,8 +162,11 @@ How it works:
 | Method | Route | Description |
 | --- | --- | --- |
 | GET | `/api/stats` | Statistics for your backlog (authenticated) |
+| GET | `/api/stats/wrapped?year=2026` | Yearly recap of games completed via `completed_at` (`year` defaults to the current year from `CURRENT_DATE`) |
 
-The response contains `gameCounts` (per status), `totalHours` (sum of `hoursPlayed`), `averageRating` (`null` when no game is rated), `completionRate` (`completed / total`, a fraction between 0 and 1, `0` when empty) and `topGenres` (up to 5 `{ genre, count }` entries, ties sorted alphabetically).
+`GET /api/stats` returns `gameCounts` (per status), `totalHours` (sum of `hoursPlayed`), `averageRating` (`null` when no game is rated), `completionRate` (`completed / total`, a fraction between 0 and 1, `0` when empty) and `topGenres` (up to 5 `{ genre, count }` entries, ties sorted alphabetically).
+
+`GET /api/stats/wrapped` returns `year`, `completedGames` (name, coverUrl, rating, hoursPlayed, completedAt, genres), `completedCount`, `totalHoursOnCompleted` (sum of `hoursPlayed` for those games), `topRated` (up to 3 rated games) and `topGenre` (most frequent genre, or `null`). A year with no completed games returns `200` with empty values.
 
 ## Roulette
 
