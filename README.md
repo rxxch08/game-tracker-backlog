@@ -16,7 +16,7 @@ Full-stack project: REST API (Express + TypeScript + PostgreSQL) and a React fro
 
 | Layer | Tech |
 | --- | --- |
-| Frontend | React, Vite, TypeScript *(coming soon)* |
+| Frontend | React, Vite, TypeScript, React Router |
 | API | Express, TypeScript, Zod |
 | Database | PostgreSQL 16 |
 | Auth | JWT access token + rotating httpOnly refresh token cookie |
@@ -28,7 +28,7 @@ Full-stack project: REST API (Express + TypeScript + PostgreSQL) and a React fro
 
 ```
 backlog-clear/
-├── client/              # React frontend (to be created in a later step)
+├── client/              # React frontend (Vite, TypeScript)
 ├── server/              # Express API
 │   └── src/
 │       ├── config/      # Validated environment variables (Zod), auth settings
@@ -62,6 +62,11 @@ npm run dev
 ```
 
 Check that everything works: <http://localhost:4000/api/health>
+
+# 4. Frontend in dev mode (proxies /api to localhost:4000)
+cd ../client
+npm install
+npm run dev
 
 To start over with an empty database (the schema is replayed):
 
