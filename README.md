@@ -105,8 +105,12 @@ curl http://localhost:4000/api/auth/me -H "Authorization: Bearer <accessToken>"
 | --- | --- | --- |
 | PATCH | `/api/users/me` | Update your profile: `weeklyHours` (`> 0`, `<= 168`, at most 2 decimal places; defaults to `10`), `displayName` (`<= 50`), `bio` (`<= 280`), `isPublic`. At least one field required; `null` clears `displayName` and `bio` |
 | GET | `/api/users/:username` | Public profile (no auth): `username`, `displayName`, `bio`, `gameCounts` (per status), `followers`, `following` and the 10 most recently updated entries (name, cover, status, rating) |
+| PUT | `/api/users/:username/follow` | Follow a public profile (authenticated, idempotent, `204`) |
+| DELETE | `/api/users/:username/follow` | Unfollow (authenticated, idempotent, `204`, works even if the profile became private) |
+| GET | `/api/users/:username/followers` | Paginated public followers (`page`, `limit`, max 100) |
+| GET | `/api/users/:username/following` | Paginated public following (`page`, `limit`, max 100) |
 
-Private and unknown profiles return the same `404`; `email`, `password_hash`, `weekly_hours` and internal ids are never exposed. Follower/following counts only include public profiles.
+Private and unknown profiles return the same `404`; `email`, `password_hash`, `weekly_hours` and internal ids are never exposed. Follower/following counts and lists only include public profiles. Following yourself returns `400`.
 
 ```bash
 curl -X PATCH http://localhost:4000/api/users/me \
@@ -182,6 +186,6 @@ npm test
 - [x] 2. Auth (sign up, log in, refresh)
 - [x] 3. RAWG search and backlog CRUD
 - [x] 4. Backlog Clear Date and Roulette
-- [ ] 5. Public profiles and follows
+- [x] 5. Public profiles and follows
 - [ ] 6. Stats, badges, Wrapped
 - [ ] 7. CI (GitHub Actions), deployment, screenshots
