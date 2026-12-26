@@ -22,7 +22,7 @@ Full-stack project: REST API (Express + TypeScript + PostgreSQL) and a React fro
 | Auth | JWT access token + rotating httpOnly refresh token cookie |
 | Game data | [RAWG API](https://rawg.io/apidocs) |
 | Tests | Vitest, Supertest |
-| Infra | Docker Compose |
+| Infra | Docker Compose, GitHub Actions |
 
 ## Project structure
 
@@ -235,6 +235,13 @@ Client API unit tests (`fetch` mocked, no server needed):
 cd client
 npm test
 ```
+
+## CI
+
+`.github/workflows/ci.yml` runs two independent jobs on every push and pull request:
+
+- `server`: Node 22, PostgreSQL 16 service on port 5433 with `db/init.sql` loaded, dummy environment variables, then `npm ci`, `typecheck`, `test` and `build` in `server/`
+- `client`: Node 22, then `npm ci`, `typecheck`, `test` and `build` in `client/`
 
 ## Roadmap
 

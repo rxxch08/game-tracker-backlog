@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: backlog
+          POSTGRES_PASSWORD: backlog
+          POSTGRES_DB: backlog_clear
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U backlog -d backlog_clear"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      NODE_ENV: test
+      PORT: 4000
+      DATABASE_URL: postgres://backlog:backlog@localhost:5433/backlog_clear
+      CLIENT_ORIGIN: http://localhost:5173
+      JWT_ACCESS_SECRET: ci-access-secret-ci-access-secret-123456
+      JWT_REFRESH_SECRET: ci-refresh-secret-ci-refresh-secret-123456
+      RAWG_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Load database schema
+        run: psql "$DATABASE_URL" -f ../db/init.sql
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  client:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
