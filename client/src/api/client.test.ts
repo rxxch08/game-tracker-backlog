@@ -1,0 +1,215 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const user = {
+  id: "user-1",
+  username: "player_one",
+  email: "player@example.com",
+  displayName: null,
+  bio: null,
+  weeklyHours: 10,
+  isPublic: true,
+  xp: 0,
+  createdAt: "2026-01-01T00:00:00.000Z",
+};
+
+const json = (body: unknown, status = 200) =>
+  new Response(body === null ? null : JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+
+type FetchHandler = (url: string, init?: RequestInit) => Response | Promise<Response>;
+
+const stubFetch = (handler: FetchHandler) => {
+  const fn = vi.fn(handler);
+  vi.stubGlobal("fetch", fn);
+  return fn;
+};
+
+const headerOf = (call: [RequestInfo | URL, RequestInit?] | undefined, name: string) => {
+  const headers = call?.[1]?.headers;
+  return headers instanceof Headers ? headers.get(name) : null;
+};
+
+describe("client API", () => {
+  let api: typeof import("./client.js");
+
+  beforeEach(async () => {
+    vi.resetModules();
+    api = await import("./client.js");
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const login = async () => {
+    stubFetch(() => json({ user, accessToken: "access-1" }));
+    await api.login({ identifier: "player_one", password: "correct-horse" });
+  };
+
+  it("stores the access token only in memory and sends it as a Bearer header", async () => {
+    const setItem = vi.fn();
+    vi.stubGlobal("localStorage", { setItem });
+    vi.stubGlobal("sessionStorage", { setItem });
+    const fetchMock = stubFetch(() => json({ user, accessToken: "access-1" }));
+
+    await api.login({ identifier: "player_one", password: "correct-horse" });
+
+    expect(api.getAccessToken()).toBe("access-1");
+    expect(setItem).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/auth/login",
+      expect.objectContaining({ credentials: "include" }),
+    );
+
+    stubFetch(() => json({ user }));
+    await api.getMe();
+    expect(headerOf(vi.mocked(fetch).mock.calls[0], "Authorization")).toBe("Bearer access-1");
+  });
+
+  it("refreshes on an expired access token and replays the request once", async () => {
+    await login();
+    const calls: string[] = [];
+    let attempts = 0;
+    stubFetch((url) => {
+      calls.push(url);
+      if (url === "/api/auth/refresh") {
+        return json({ user, accessToken: "access-2" });
+      }
+      if (url === "/api/auth/me") {
+        attempts += 1;
+        if (attempts === 1) return json({ error: "Invalid or expired access token" }, 401);
+        return json({ user });
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+
+    const result = await api.getMe();
+
+    expect(result.user).toEqual(user);
+    expect(calls).toEqual(["/api/auth/me", "/api/auth/refresh", "/api/auth/me"]);
+    expect(api.getAccessToken()).toBe("access-2");
+    expect(headerOf(vi.mocked(fetch).mock.calls[2], "Authorization")).toBe("Bearer access-2");
+  });
+
+  it("shares a single refresh across concurrent requests and StrictMode double restore", async () => {
+    await login();
+    let resolveRefresh!: (response: Response) => void;
+    const refreshGate = new Promise<Response>((resolve) => {
+      resolveRefresh = resolve;
+    });
+    let refreshCount = 0;
+    stubFetch((url, init) => {
+      if (url === "/api/auth/refresh") {
+        refreshCount += 1;
+        return refreshGate;
+      }
+      if (url === "/api/auth/me") {
+        return headerOf([url, init], "Authorization") === "Bearer access-2"
+          ? json({ user })
+          : json({ error: "Invalid or expired access token" }, 401);
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    });
+
+    const requests = [api.getMe(), api.getMe(), api.getMe()];
+    const restores = [api.restoreSession(), api.restoreSession()];
+    expect(refreshCount).toBe(1);
+
+    resolveRefresh(json({ user, accessToken: "access-2" }));
+    const results = await Promise.all([...requests, ...restores]);
+
+    expect(refreshCount).toBe(1);
+    expect(results.slice(0, 3)).toEqual([{ user }, { user }, { user }]);
+    expect(results.slice(3)).toEqual([
+      { user, accessToken: "access-2" },
+      { user, accessToken: "access-2" },
+    ]);
+  });
+
+  it("does not loop when the replayed request is still 401", async () => {
+    await login();
+    let refreshCount = 0;
+    let meAttempts = 0;
+    stubFetch((url) => {
+      if (url === "/api/auth/refresh") {
+        refreshCount += 1;
+        return json({ user, accessToken: "access-2" });
+      }
+      meAttempts += 1;
+      return json({ error: "Invalid or expired access token" }, 401);
+    });
+
+    await expect(api.getMe()).rejects.toMatchObject({
+      status: 401,
+      message: "Invalid or expired access token",
+    });
+
+    expect(refreshCount).toBe(1);
+    expect(meAttempts).toBe(2);
+    expect(api.getAccessToken()).toBeNull();
+  });
+
+  it("notifies session loss once and avoids repeated refresh attempts after failure", async () => {
+    await login();
+    const onLost = vi.fn();
+    api.onSessionLost(onLost);
+    let refreshCount = 0;
+    stubFetch((url) => {
+      if (url === "/api/auth/refresh") {
+        refreshCount += 1;
+        return json({ error: "Missing refresh token" }, 401);
+      }
+      return json({ error: "Invalid or expired access token" }, 401);
+    });
+
+    await expect(api.getMe()).rejects.toBeInstanceOf(api.ApiError);
+    await expect(api.getMe()).rejects.toBeInstanceOf(api.ApiError);
+
+    expect(refreshCount).toBe(1);
+    expect(onLost).toHaveBeenCalledTimes(1);
+    expect(api.getAccessToken()).toBeNull();
+  });
+
+  it("never refreshes on auth endpoints", async () => {
+    let refreshCount = 0;
+    stubFetch((url) => {
+      if (url === "/api/auth/refresh") refreshCount += 1;
+      if (url === "/api/auth/logout") return new Response(null, { status: 204 });
+      return json({ error: "Invalid credentials" }, 401);
+    });
+
+    await expect(
+      api.login({ identifier: "player_one", password: "wrong" }),
+    ).rejects.toMatchObject({ status: 401, message: "Invalid credentials" });
+    await expect(api.logout()).resolves.toBeUndefined();
+
+    expect(refreshCount).toBe(0);
+  });
+
+  it("exposes server error messages and validation details", async () => {
+    const details = { fieldErrors: { username: ["This username is already taken"] } };
+    stubFetch(() => json({ error: "Invalid data", details }, 400));
+
+    await expect(
+      api.register({ username: "player_one", email: "player@example.com", password: "correct-horse" }),
+    ).rejects.toMatchObject({ status: 400, message: "Invalid data", details });
+    expect(api.getAccessToken()).toBeNull();
+  });
+
+  it("clears the access token on logout, including when the request fails", async () => {
+    await login();
+    stubFetch(() => new Response(null, { status: 204 }));
+    await api.logout();
+    expect(api.getAccessToken()).toBeNull();
+
+    await login();
+    stubFetch(() => {
+      throw new Error("Network down");
+    });
+    await expect(api.logout()).rejects.toThrow("Network down");
+    expect(api.getAccessToken()).toBeNull();
+  });
+});

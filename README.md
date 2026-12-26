@@ -104,6 +104,21 @@ curl -i -X POST http://localhost:4000/api/auth/register \
 curl http://localhost:4000/api/auth/me -H "Authorization: Bearer <accessToken>"
 ```
 
+## Frontend
+
+The React client lives in `client/` and proxies `/api` to `http://localhost:4000` in development.
+
+```bash
+cd client
+npm install
+npm run dev
+```
+
+- Access token kept **in memory only** (no `localStorage` / `sessionStorage`); the rotating refresh cookie is `httpOnly`.
+- On load, the session is restored with `POST /api/auth/refresh`, which returns `{ user, accessToken }`.
+- A single API client handles `401` by refreshing and replaying the request once. Concurrent requests and React StrictMode share the same in-flight refresh (the server detects refresh-token reuse).
+- Sign up, log in and protected home page; errors and loading states are shown with text as well as the status ring.
+
 ## Profile
 
 | Method | Route | Description |
@@ -211,6 +226,13 @@ Integration tests run against the real Postgres from Docker (`docker compose up 
 
 ```bash
 cd server
+npm test
+```
+
+Client API unit tests (`fetch` mocked, no server needed):
+
+```bash
+cd client
 npm test
 ```
 
