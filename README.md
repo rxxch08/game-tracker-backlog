@@ -103,13 +103,13 @@ curl http://localhost:4000/api/auth/me -H "Authorization: Bearer <accessToken>"
 
 | Method | Route | Description |
 | --- | --- | --- |
-| PATCH | `/api/users/me` | Update `weeklyHours` (hours per week, `> 0`, `<= 168`, at most 2 decimal places; defaults to `10`) |
+| PATCH | `/api/users/me` | Update your profile: `weeklyHours` (`> 0`, `<= 168`, at most 2 decimal places; defaults to `10`), `displayName` (`<= 50`), `bio` (`<= 280`), `isPublic`. At least one field required; `null` clears `displayName` and `bio` |
 
 ```bash
 curl -X PATCH http://localhost:4000/api/users/me \
   -H "Authorization: Bearer <accessToken>" \
   -H "Content-Type: application/json" \
-  -d '{"weeklyHours": 12.5}'
+  -d '{"weeklyHours": 12.5, "displayName": "Player One", "bio": "Speedrunner", "isPublic": true}'
 ```
 
 ## Game search and backlog

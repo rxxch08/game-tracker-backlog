@@ -7,7 +7,15 @@ export const updateUserSchema = z
       .gt(0)
       .lte(168)
       .refine((value) => Number(value.toFixed(2)) === value, "At most 2 decimal places"),
+    displayName: z.string().trim().min(1).max(50).nullable(),
+    bio: z.string().trim().min(1).max(280).nullable(),
+    isPublic: z.boolean(),
   })
-  .strict();
+  .partial()
+  .strict()
+  .refine(
+    (value) => Object.values(value).some((field) => field !== undefined),
+    "At least one field is required",
+  );
 
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
