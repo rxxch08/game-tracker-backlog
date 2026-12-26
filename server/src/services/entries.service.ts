@@ -6,6 +6,7 @@ import type {
   UpdateEntryInput,
 } from "../schemas/entries.schemas.js";
 import { badRequest, conflict, notFound } from "../utils/httpError.js";
+import { awardBadgesSafely } from "./badges.service.js";
 import { ensureGame } from "./games.service.js";
 
 type EntryRow = {
@@ -133,7 +134,9 @@ export const createEntry = async (userId: string, input: CreateEntryInput): Prom
   if (!created) {
     throw conflict("This game is already in your list");
   }
-  return getEntry(userId, created.id);
+  const entry = await getEntry(userId, created.id);
+  await awardBadgesSafely(userId);
+  return entry;
 };
 
 const SORT_COLUMNS = {
@@ -294,6 +297,7 @@ export const updateEntry = async (
     }
   });
 
+  await awardBadgesSafely(userId);
   return getEntry(userId, entryId);
 };
 

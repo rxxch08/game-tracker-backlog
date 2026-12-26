@@ -182,6 +182,24 @@ How it works:
 - The response contains `entry` (same format as `GET /api/entries/:id`), `remainingHours` and `isEstimate` (`true` when the default duration was used)
 - Returns `404` when no candidate matches
 
+## Badges and XP
+
+| Method | Route | Description |
+| --- | --- | --- |
+| GET | `/api/users/me/badges` | Earned badges and current XP (authenticated) |
+
+Badges are evaluated after adding a game, changing an entry's status, following someone, and on badge reads (so older accounts catch up). Each badge grants `+100` XP only when first inserted (`ON CONFLICT DO NOTHING` inside a transaction): badges are never removed or awarded twice. Errors during mutation hooks are logged and never fail the request; missing badges are awarded on the next read.
+
+| Code | Condition |
+| --- | --- |
+| `first_game` | At least 1 entry |
+| `first_clear` | At least 1 completed game |
+| `ten_clears` | At least 10 completed games |
+| `backlog_100` | At least 100 games with status `backlog` |
+| `social_butterfly` | Following at least 10 players |
+
+`streak_7` is defined in the schema but not evaluated yet (no play-session tracking).
+
 ## Tests
 
 Integration tests run against the real Postgres from Docker (`docker compose up -d db` first). RAWG is mocked, so no API key or network is needed:
@@ -198,5 +216,5 @@ npm test
 - [x] 3. RAWG search and backlog CRUD
 - [x] 4. Backlog Clear Date and Roulette
 - [x] 5. Public profiles and follows
-- [ ] 6. Stats, badges, Wrapped
+- [x] 6. Stats, badges, Wrapped
 - [ ] 7. CI (GitHub Actions), deployment, screenshots

@@ -3,6 +3,7 @@ import { ENTRY_STATUSES, type EntryStatus } from "../schemas/entries.schemas.js"
 import type { FollowListQuery, UpdateUserInput } from "../schemas/users.schemas.js";
 import { badRequest, notFound } from "../utils/httpError.js";
 import { toPublicUser, type PublicUser, type UserRow } from "./auth.service.js";
+import { awardBadgesSafely } from "./badges.service.js";
 
 const UPDATE_COLUMNS = {
   weeklyHours: "weekly_hours",
@@ -157,6 +158,7 @@ export const followUser = async (viewerId: string, username: string) => {
     "INSERT INTO follows (follower_id, followed_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
     [viewerId, target.id],
   );
+  await awardBadgesSafely(viewerId);
 };
 
 export const unfollowUser = async (viewerId: string, username: string) => {

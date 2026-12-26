@@ -13,5 +13,6 @@ usersRouter.get("/:username/following", asyncHandler(usersController.following))
 usersRouter.use(requireAuth);
 
 usersRouter.patch("/me", asyncHandler(usersController.updateMe));
+usersRouter.get("/me/badges", asyncHandler(usersController.badges));
 usersRouter.put("/:username/follow", asyncHandler(usersController.follow));
 usersRouter.delete("/:username/follow", asyncHandler(usersController.unfollow));

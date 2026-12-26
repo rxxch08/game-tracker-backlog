@@ -4,6 +4,7 @@ import {
   updateUserSchema,
   usernameParamSchema,
 } from "../schemas/users.schemas.js";
+import * as badgesService from "../services/badges.service.js";
 import * as usersService from "../services/users.service.js";
 
 export const updateMe = async (req: Request, res: Response) => {
@@ -40,4 +41,8 @@ export const following = async (req: Request, res: Response) => {
   const username = usernameParamSchema.parse(req.params.username);
   const listQuery = followListQuerySchema.parse(req.query);
   res.json(await usersService.listFollows(username, "following", listQuery));
+};
+
+export const badges = async (req: Request, res: Response) => {
+  res.json(await badgesService.listBadges(req.user!.id));
 };
