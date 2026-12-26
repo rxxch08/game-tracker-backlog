@@ -150,6 +150,20 @@ How it works:
 - The response contains `clearDate`, `remainingHours`, `weeklyHours`, `gameCount` and `estimatedGameCount` (the number of games computed with the default duration)
 - Change `weeklyHours` with `PATCH /api/users/me` to adjust the estimate
 
+## Roulette
+
+| Method | Route | Description |
+| --- | --- | --- |
+| GET | `/api/roulette?hours=2&platform=PC` | Suggest the next game to play (`hours`: required, `> 0`, `<= 24`; `platform`: optional) |
+
+How it works:
+
+- Only your `playing` and `backlog` entries are candidates, optionally filtered by `entries.platform`
+- Remaining hours per game are `max(duration - hoursPlayed, 0)`, with `duration` from `games.playtime_hours` or `DEFAULT_PLAYTIME_HOURS` (`10`) when RAWG has no playtime data
+- Groups are tried in order, with a random pick in the first non-empty one: `playing` games, then `backlog` games with `remainingHours <= hours`, then any `backlog` game
+- The response contains `entry` (same format as `GET /api/entries/:id`), `remainingHours` and `isEstimate` (`true` when the default duration was used)
+- Returns `404` when no candidate matches
+
 ## Tests
 
 Integration tests run against the real Postgres from Docker (`docker compose up -d db` first). RAWG is mocked, so no API key or network is needed:
@@ -164,7 +178,7 @@ npm test
 - [x] 1. Monorepo, Docker Compose, Postgres schema
 - [x] 2. Auth (sign up, log in, refresh)
 - [x] 3. RAWG search and backlog CRUD
-- [ ] 4. Backlog Clear Date and Roulette
+- [x] 4. Backlog Clear Date and Roulette
 - [ ] 5. Public profiles and follows
 - [ ] 6. Stats, badges, Wrapped
 - [ ] 7. CI (GitHub Actions), deployment, screenshots
