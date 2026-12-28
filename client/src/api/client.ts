@@ -1,13 +1,16 @@
 import type {
   ClearDateResponse,
   CreateEntryInput,
+  EntriesResponse,
   Entry,
+  EntryStatus,
   ErrorBody,
   FieldErrors,
   LoginInput,
   RegisterInput,
   SearchGamesResponse,
   SessionResponse,
+  UpdateEntryInput,
   User,
 } from "./types.js";
 
@@ -194,6 +197,26 @@ export const createEntry = (input: CreateEntryInput): Promise<{ entry: Entry }> 
     method: "POST",
     body: JSON.stringify(input),
   });
+
+export const listEntries = (
+  query: { status?: EntryStatus | "all"; page?: number; limit?: number } = {},
+): Promise<EntriesResponse> => {
+  const params = new URLSearchParams();
+  if (query.status && query.status !== "all") params.set("status", query.status);
+  params.set("page", String(query.page ?? 1));
+  params.set("limit", String(query.limit ?? 20));
+  return request<EntriesResponse>(`/api/entries?${params.toString()}`);
+};
+
+export const updateEntry = (id: string, input: UpdateEntryInput): Promise<{ entry: Entry }> =>
+  request<{ entry: Entry }>(`/api/entries/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+
+export const deleteEntry = async (id: string): Promise<void> => {
+  await request<void>(`/api/entries/${encodeURIComponent(id)}`, { method: "DELETE" });
+};
 
 export const apiErrorMessage = (err: unknown): string =>
   err instanceof ApiError ? err.message : "Network error, please try again";

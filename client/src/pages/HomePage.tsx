@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiErrorMessage, getClearDate, updateMe } from "../api/client.js";
 import type { ClearDateResponse } from "../api/types.js";
+import { BacklogList } from "../components/BacklogList.js";
 import { CommitNumberInput } from "../components/CommitNumberInput.js";
 import { GameSearch } from "../components/GameSearch.js";
 import { StatusRing } from "../components/StatusRing.js";
 import { formatClearDate, formatHours } from "../utils/numbers.js";
 
 export const HomePage = () => {
+  const [backlogVersion, setBacklogVersion] = useState(0);
   const [data, setData] = useState<ClearDateResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [savingHours, setSavingHours] = useState(false);
@@ -102,7 +104,13 @@ export const HomePage = () => {
       </div>
       <div className="dashboard-layout">
         <div className="dashboard-main">
-          <GameSearch onEntryAdded={() => void load()} />
+          <GameSearch
+            onEntryAdded={() => {
+              setBacklogVersion((version) => version + 1);
+              void load();
+            }}
+          />
+          <BacklogList version={backlogVersion} onChanged={() => void load()} />
         </div>
       </div>
     </section>

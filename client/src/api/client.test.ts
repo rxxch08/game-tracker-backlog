@@ -296,4 +296,60 @@ describe("client API", () => {
       message: "This game is already in your list",
     });
   });
+
+  it("lists, updates and deletes backlog entries", async () => {
+    await login();
+    const listBody = {
+      entries: [
+        {
+          id: "42",
+          status: "backlog",
+          rating: null,
+          hoursPlayed: 0,
+          review: null,
+          platform: null,
+          startedAt: null,
+          completedAt: null,
+          createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-01T00:00:00.000Z",
+          game: {
+            rawgId: 3328,
+            name: "Zelda",
+            coverUrl: null,
+            platforms: ["Switch"],
+          },
+        },
+      ],
+      total: 45,
+      page: 2,
+      limit: 20,
+    };
+    const updated = { ...listBody.entries[0], platform: "Switch", hoursPlayed: 3.5 };
+    const fetchMock = stubFetch((url, init) => {
+      if (url === "/api/entries?status=backlog&page=2&limit=20") return json(listBody);
+      if (url === "/api/entries/42" && init?.method === "PATCH") return json({ entry: updated });
+      if (url === "/api/entries/42" && init?.method === "DELETE") return new Response(null, { status: 204 });
+      throw new Error(`Unexpected request: ${url} ${init?.method}`);
+    });
+
+    await expect(api.listEntries({ status: "backlog", page: 2, limit: 20 })).resolves.toEqual(listBody);
+    await expect(api.updateEntry("42", { platform: "Switch", hoursPlayed: 3.5 })).resolves.toEqual({
+      entry: updated,
+    });
+    expect(fetchMock.mock.calls[1]?.[1]?.method).toBe("PATCH");
+    expect(fetchMock.mock.calls[1]?.[1]?.body).toBe(
+      JSON.stringify({ platform: "Switch", hoursPlayed: 3.5 }),
+    );
+    await expect(api.deleteEntry("42")).resolves.toBeUndefined();
+  });
+
+  it("exposes server messages on failed entry updates", async () => {
+    await login();
+    stubFetch(() => json({ error: "completedAt cannot be before startedAt" }, 400));
+
+    await expect(api.updateEntry("42", { hoursPlayed: 99999 })).rejects.toMatchObject({
+      status: 400,
+      message: "completedAt cannot be before startedAt",
+    });
+  });
 });
