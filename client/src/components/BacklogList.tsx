@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiErrorMessage, deleteEntry, listEntries, updateEntry } from "../api/client.js";
 import type { Entry, EntryStatus, UpdateEntryInput } from "../api/types.js";
 import { CommitNumberInput } from "./CommitNumberInput.js";
@@ -13,9 +13,10 @@ const RATINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 type BacklogListProps = {
   version: number;
   onChanged: () => void;
+  onPlatformsChange?: (platforms: string[]) => void;
 };
 
-export const BacklogList = ({ version, onChanged }: BacklogListProps) => {
+export const BacklogList = ({ version, onChanged, onPlatformsChange }: BacklogListProps) => {
   const [filter, setFilter] = useState<EntryStatus | "all">("all");
   const [entries, setEntries] = useState<Entry[]>([]);
   const [total, setTotal] = useState(0);
@@ -61,6 +62,20 @@ export const BacklogList = ({ version, onChanged }: BacklogListProps) => {
   useEffect(() => {
     void load(1, false);
   }, [load, version]);
+
+  const platforms = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          entries.map((entry) => entry.platform).filter((value): value is string => Boolean(value)),
+        ),
+      ).sort((a, b) => a.localeCompare(b)),
+    [entries],
+  );
+
+  useEffect(() => {
+    onPlatformsChange?.(platforms);
+  }, [platforms, onPlatformsChange]);
 
   const update = async (id: string, patch: UpdateEntryInput): Promise<boolean> => {
     setMutatingId(id);

@@ -4,11 +4,13 @@ import type { ClearDateResponse } from "../api/types.js";
 import { BacklogList } from "../components/BacklogList.js";
 import { CommitNumberInput } from "../components/CommitNumberInput.js";
 import { GameSearch } from "../components/GameSearch.js";
+import { RoulettePanel } from "../components/RoulettePanel.js";
 import { StatusRing } from "../components/StatusRing.js";
 import { formatClearDate, formatHours } from "../utils/numbers.js";
 
 export const HomePage = () => {
   const [backlogVersion, setBacklogVersion] = useState(0);
+  const [platforms, setPlatforms] = useState<string[]>([]);
   const [data, setData] = useState<ClearDateResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [savingHours, setSavingHours] = useState(false);
@@ -110,8 +112,15 @@ export const HomePage = () => {
               void load();
             }}
           />
-          <BacklogList version={backlogVersion} onChanged={() => void load()} />
+          <BacklogList
+            version={backlogVersion}
+            onChanged={() => void load()}
+            onPlatformsChange={setPlatforms}
+          />
         </div>
+        <aside className="dashboard-side">
+          <RoulettePanel platforms={platforms} />
+        </aside>
       </div>
     </section>
   );

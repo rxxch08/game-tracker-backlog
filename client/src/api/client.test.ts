@@ -352,4 +352,25 @@ describe("client API", () => {
       message: "completedAt cannot be before startedAt",
     });
   });
+
+  it("suggests a roulette game with optional platform and surfaces empty results", async () => {
+    await login();
+    const suggestion = {
+      entry: { id: "42", status: "playing", platform: "Switch", game: { rawgId: 3328, name: "Zelda" } },
+      remainingHours: 18.5,
+      isEstimate: false,
+    };
+    const fetchMock = stubFetch((url) => {
+      if (url === "/api/roulette?hours=2&platform=Switch") return json(suggestion);
+      if (url === "/api/roulette?hours=5") return json({ error: "No game to suggest" }, 404);
+      throw new Error(`Unexpected request: ${url}`);
+    });
+
+    await expect(api.getRoulette({ hours: 2, platform: "Switch" })).resolves.toEqual(suggestion);
+    await expect(api.getRoulette({ hours: 5 })).rejects.toMatchObject({
+      status: 404,
+      message: "No game to suggest",
+    });
+    expect(fetchMock.mock.calls[0]?.[1]?.method).toBeUndefined();
+  });
 });

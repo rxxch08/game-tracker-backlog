@@ -8,6 +8,7 @@ import type {
   FieldErrors,
   LoginInput,
   RegisterInput,
+  RouletteResponse,
   SearchGamesResponse,
   SessionResponse,
   UpdateEntryInput,
@@ -216,6 +217,15 @@ export const updateEntry = (id: string, input: UpdateEntryInput): Promise<{ entr
 
 export const deleteEntry = async (id: string): Promise<void> => {
   await request<void>(`/api/entries/${encodeURIComponent(id)}`, { method: "DELETE" });
+};
+
+export const getRoulette = (query: {
+  hours: number;
+  platform?: string;
+}): Promise<RouletteResponse> => {
+  const params = new URLSearchParams({ hours: String(query.hours) });
+  if (query.platform) params.set("platform", query.platform);
+  return request<RouletteResponse>(`/api/roulette?${params.toString()}`);
 };
 
 export const apiErrorMessage = (err: unknown): string =>

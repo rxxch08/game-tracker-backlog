@@ -389,6 +389,21 @@ p {
   padding: 0.45rem 1rem;
 }
 
+.roulette-card {
+  background: var(--surface-deep);
+  border: 1px solid var(--line);
+}
+
+.roulette-card-body {
+  padding: 1rem;
+}
+
+.roulette-card-body h3 {
+  font-size: 1.35rem;
+  line-height: 1.2;
+  text-transform: none;
+}
+
 .panel {
   position: relative;
   background: var(--surface);

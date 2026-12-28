@@ -8,6 +8,7 @@ describe("number helpers", () => {
     expect(parseNumberInput("168.01", { min: 0, max: 168, exclusiveMin: true })).toBeNull();
     expect(parseNumberInput("1.234", { min: 0, max: 100 })).toBeNull();
     expect(parseNumberInput("-2", { min: 0, max: 100 })).toBeNull();
+    expect(parseNumberInput("25", { min: 0, max: 24, exclusiveMin: true })).toBeNull();
     expect(parseNumberInput("abc", { min: 0, max: 100 })).toBeNull();
     expect(parseNumberInput("", { min: 0, max: 100 })).toBeNull();
   });
