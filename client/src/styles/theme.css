@@ -194,7 +194,31 @@ p {
   max-width: 100%;
 }
 
-.btn-frame:focus-within,
+.btn-frame {
+  isolation: isolate;
+  position: relative;
+}
+
+.btn-frame:focus-within::before,
+.btn-frame:focus-within::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+}
+
+.btn-frame:focus-within::after {
+  background: var(--accent);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  inset: -4px;
+}
+
+.btn-frame:focus-within::before {
+  background: var(--bg);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  inset: -2px;
+}
+
 .input-frame:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 4px;
@@ -230,8 +254,21 @@ p {
 }
 
 .btn-secondary {
-  background: transparent;
+  background: var(--accent);
+  border: 0;
   color: var(--accent);
+  isolation: isolate;
+  padding: calc(0.75rem + 1px) calc(1.75rem + 1px);
+  position: relative;
+}
+
+.btn-secondary::before {
+  background: var(--bg);
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
+  content: "";
+  inset: 1px;
+  position: absolute;
+  z-index: -1;
 }
 
 .input {
