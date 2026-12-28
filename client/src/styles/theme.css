@@ -93,7 +93,7 @@ p {
 .app-header-inner,
 .app-header-status {
   margin: 0 auto;
-  max-width: 64rem;
+  max-width: 75rem;
   padding: 1rem clamp(1.25rem, 5vw, 4rem);
 }
 
@@ -136,21 +136,23 @@ p {
 .app-main {
   flex: 1;
   width: 100%;
-  max-width: 64rem;
+  max-width: 75rem;
   margin: 0 auto;
   padding: clamp(2rem, 7vw, 6rem) clamp(1.25rem, 5vw, 4rem);
+}
+
+.stack.dashboard-hero,
+.dashboard-hero .panel,
+.dashboard-hero .stack {
+  max-width: none;
 }
 
 .dashboard-hero {
   gap: clamp(1.25rem, 3vw, 2.25rem);
 }
 
-.hero-heading {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem 2rem;
-  justify-content: space-between;
+.dashboard-layout .panel {
+  padding: 1.5rem;
 }
 
 .hero-date {
@@ -161,6 +163,13 @@ p {
   letter-spacing: 0.04em;
   line-height: 1;
   text-transform: uppercase;
+}
+
+.hero-date--empty {
+  color: var(--text-muted);
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+  letter-spacing: 0.02em;
+  text-transform: none;
 }
 
 .hero-stats {
@@ -214,15 +223,19 @@ p {
   padding: 0.4rem 0.75rem;
 }
 
+.hero-stat .commit-field label {
+  font-size: 0.85rem;
+}
+
 .dashboard-layout {
   display: grid;
   gap: clamp(1.5rem, 3vw, 2.5rem);
   grid-template-columns: minmax(0, 1fr);
 }
 
-@media (min-width: 60rem) {
+@media (min-width: 64rem) {
   .dashboard-layout {
-    grid-template-columns: minmax(0, 1.6fr) minmax(18rem, 1fr);
+    grid-template-columns: minmax(0, 1fr) 20rem;
     align-items: start;
   }
 }
@@ -241,6 +254,10 @@ p {
   flex-wrap: wrap;
   gap: 1rem 2rem;
   justify-content: space-between;
+}
+
+.panel-heading h2 {
+  white-space: nowrap;
 }
 
 .game-grid {
@@ -300,6 +317,7 @@ p {
 .filter-bar .btn {
   font-size: 0.9rem;
   padding: 0.45rem 1rem;
+  white-space: nowrap;
 }
 
 .entry-list {

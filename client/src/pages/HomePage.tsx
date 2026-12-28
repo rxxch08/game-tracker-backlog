@@ -6,7 +6,8 @@ import { CommitNumberInput } from "../components/CommitNumberInput.js";
 import { GameSearch } from "../components/GameSearch.js";
 import { RoulettePanel } from "../components/RoulettePanel.js";
 import { StatusRing } from "../components/StatusRing.js";
-import { formatClearDate, formatHours } from "../utils/numbers.js";
+import { clearDateHeadline } from "../utils/dashboard.js";
+import { formatHours } from "../utils/numbers.js";
 
 export const HomePage = () => {
   const [backlogVersion, setBacklogVersion] = useState(0);
@@ -50,28 +51,20 @@ export const HomePage = () => {
   };
 
   const busy = loading || savingHours;
-  const ringState = busy ? "loading" : error ? "error" : "idle";
-  const ringLabel = savingHours
-    ? "Updating weekly hours"
-    : loading
-      ? "Loading clear date"
-      : error
-        ? "Clear date unavailable"
-        : "Backlog clear date";
+  const ringLabel = savingHours ? "Updating weekly hours" : "Loading clear date";
+  const headline = clearDateHeadline(data);
 
   return (
     <section className="stack dashboard-hero">
-      <div className="hero-heading">
-        <span className="eyebrow">Backlog clear date</span>
-        <StatusRing state={ringState} label={ringLabel} />
-      </div>
+      {busy && <StatusRing state="loading" label={ringLabel} />}
+      {!busy && error && <StatusRing state="error" label="Clear date unavailable" />}
       {error && (
         <div className="alert" role="alert">
           {error}
         </div>
       )}
-      <p className="hero-date" aria-live="polite">
-        {data ? (data.clearDate ? formatClearDate(data.clearDate) : "All clear") : "—"}
+      <p className={`hero-date${headline.empty ? " hero-date--empty" : ""}`} aria-live="polite">
+        {headline.text}
       </p>
       <div className="hero-stats">
         <div className="hero-stat">
@@ -79,7 +72,6 @@ export const HomePage = () => {
           <span className="hero-stat-value">{data ? formatHours(data.remainingHours) : "—"}</span>
         </div>
         <div className="hero-stat">
-          <span className="hero-stat-label">Weekly hours</span>
           {data ? (
             <CommitNumberInput
               name="weekly-hours"

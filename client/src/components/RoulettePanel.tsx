@@ -49,23 +49,12 @@ export const RoulettePanel = ({ platforms }: RoulettePanelProps) => {
     }
   };
 
-  const ringState = loading ? "loading" : error ? "error" : "idle";
-  const ringLabel = loading
-    ? "Spinning"
-    : error
-      ? "No suggestion"
-      : suggestion
-        ? "Suggestion ready"
-        : "Ready to spin";
-
   return (
     <section className="panel stack">
       <div className="panel-heading">
-        <div>
-          <span className="eyebrow">Tonight's pick</span>
-          <h2>Roulette</h2>
-        </div>
-        <StatusRing state={ringState} label={ringLabel} />
+        <h2>Roulette</h2>
+        {loading && <StatusRing state="loading" label="Spinning" />}
+        {!loading && error && <StatusRing state="error" label="No suggestion" />}
       </div>
       <form className="stack" onSubmit={(event) => void spin(event)}>
         <div className="field">

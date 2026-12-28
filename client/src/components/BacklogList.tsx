@@ -114,26 +114,19 @@ export const BacklogList = ({ version, onChanged, onPlatformsChange }: BacklogLi
   };
 
   const busy = loading || loadingMore || mutatingId !== null;
-  const ringState = busy ? "loading" : error ? "error" : "idle";
   const ringLabel = mutatingId !== null
     ? "Updating entry"
     : loading
       ? "Loading backlog"
-      : loadingMore
-        ? "Loading more entries"
-        : error
-          ? "Backlog unavailable"
-          : `${total} ${total === 1 ? "entry" : "entries"}`;
+      : "Loading more entries";
   const hasMore = hasMorePages(page, limit, total);
 
   return (
     <section className="panel stack">
       <div className="panel-heading">
-        <div>
-          <span className="eyebrow">Your games</span>
-          <h2>Backlog</h2>
-        </div>
-        <StatusRing state={ringState} label={ringLabel} />
+        <h2>Backlog</h2>
+        {busy && <StatusRing state="loading" label={ringLabel} />}
+        {!busy && error && <StatusRing state="error" label="Backlog unavailable" />}
       </div>
       <div className="filter-bar" role="group" aria-label="Filter by status">
         {STATUS_FILTERS.map((option) => (

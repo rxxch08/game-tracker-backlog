@@ -12,7 +12,6 @@ type GameSearchProps = {
 export const GameSearch = ({ onEntryAdded }: GameSearchProps) => {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchGame[]>([]);
-  const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [hasNext, setHasNext] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
@@ -37,7 +36,6 @@ export const GameSearch = ({ onEntryAdded }: GameSearchProps) => {
       setResults((current) =>
         requestedPage === 1 ? response.results : [...current, ...response.results],
       );
-      setTotal(response.total);
       setPage(response.page);
       setHasNext(response.hasNext);
       setHasSearched(true);
@@ -68,7 +66,6 @@ export const GameSearch = ({ onEntryAdded }: GameSearchProps) => {
       setLoading(false);
       setSearchingMore(false);
       setResults([]);
-      setTotal(0);
       setHasNext(false);
       setHasSearched(false);
       setError(null);
@@ -95,27 +92,18 @@ export const GameSearch = ({ onEntryAdded }: GameSearchProps) => {
   };
 
   const busy = loading || searchingMore || addingRawgId !== null;
-  const ringState = busy ? "loading" : error ? "error" : "idle";
   const ringLabel = addingRawgId !== null
     ? "Adding game"
     : loading
       ? "Searching games"
-      : searchingMore
-        ? "Loading more results"
-        : error
-          ? "Search failed"
-          : hasSearched
-            ? `${results.length} of ${total} results`
-            : "Ready to search";
+      : "Loading more results";
 
   return (
     <section className="panel stack">
       <div className="panel-heading">
-        <div>
-          <span className="eyebrow">Find games</span>
-          <h2>Search RAWG</h2>
-        </div>
-        <StatusRing state={ringState} label={ringLabel} />
+        <h2>Search RAWG</h2>
+        {busy && <StatusRing state="loading" label={ringLabel} />}
+        {!busy && error && <StatusRing state="error" label="Search failed" />}
       </div>
       <div className="field">
         <label htmlFor="game-search">Game title (at least 2 characters)</label>
