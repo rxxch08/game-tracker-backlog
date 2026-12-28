@@ -6,7 +6,11 @@ import { CommitNumberInput } from "../components/CommitNumberInput.js";
 import { GameSearch } from "../components/GameSearch.js";
 import { RoulettePanel } from "../components/RoulettePanel.js";
 import { StatusRing } from "../components/StatusRing.js";
-import { clearDateHeadline } from "../utils/dashboard.js";
+import {
+  clearDateHeadline,
+  clearDateSummary,
+  playtimeEstimateLabel,
+} from "../utils/dashboard.js";
 import { formatHours } from "../utils/numbers.js";
 
 export const HomePage = () => {
@@ -63,8 +67,12 @@ export const HomePage = () => {
           {error}
         </div>
       )}
+      <p className="hero-caption">You'll clear your backlog on</p>
       <p className={`hero-date${headline.empty ? " hero-date--empty" : ""}`} aria-live="polite">
         {headline.text}
+      </p>
+      <p className="hero-summary" aria-live="polite">
+        {clearDateSummary(data)}
       </p>
       <div className="hero-stats">
         <div className="hero-stat">
@@ -89,10 +97,9 @@ export const HomePage = () => {
           )}
         </div>
         <div className="hero-stat">
-          <span className="hero-stat-label">Estimated games</span>
-          <span className="hero-stat-value">
-            {data ? data.estimatedGameCount : "—"}
-            {data && <span className="muted"> of {data.gameCount} games</span>}
+          <span className="hero-stat-label">Games without playtime data</span>
+          <span className="hero-stat-value hero-stat-value--small">
+            {playtimeEstimateLabel(data)}
           </span>
         </div>
       </div>

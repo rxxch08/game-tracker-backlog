@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clearDateHeadline } from "./dashboard.js";
+import { clearDateHeadline, clearDateSummary, playtimeEstimateLabel } from "./dashboard.js";
 
 describe("clearDateHeadline", () => {
   const base = {
@@ -30,5 +30,19 @@ describe("clearDateHeadline", () => {
       empty: false,
     });
     expect(clearDateHeadline(null)).toEqual({ text: "—", empty: false });
+  });
+
+  it("explains the remaining hours and weekly pace", () => {
+    expect(clearDateSummary({ ...base, remainingHours: 14, weeklyHours: 4, gameCount: 2 })).toBe(
+      "14 h left at 4 h per week",
+    );
+    expect(clearDateSummary(null)).toBe("—");
+  });
+
+  it("explains how games without playtime data are counted", () => {
+    expect(
+      playtimeEstimateLabel({ ...base, estimatedGameCount: 1, gameCount: 2, remainingHours: 14 }),
+    ).toBe("1 of 2, counted as 10 h each");
+    expect(playtimeEstimateLabel(null)).toBe("—");
   });
 });
