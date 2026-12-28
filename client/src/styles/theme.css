@@ -214,6 +214,83 @@ p {
   padding: 0.4rem 0.75rem;
 }
 
+.dashboard-layout {
+  display: grid;
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 60rem) {
+  .dashboard-layout {
+    grid-template-columns: minmax(0, 1.6fr) minmax(18rem, 1fr);
+    align-items: start;
+  }
+}
+
+.dashboard-main,
+.dashboard-side {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  min-width: 0;
+}
+
+.panel-heading {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  justify-content: space-between;
+}
+
+.game-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 36rem) {
+  .game-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.game-card {
+  background: var(--surface-deep);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.game-cover {
+  aspect-ratio: 16 / 9;
+  background: var(--bg);
+  display: block;
+  object-fit: cover;
+  width: 100%;
+}
+
+.game-cover--empty {
+  border-bottom: 1px solid var(--line);
+}
+
+.game-card-body {
+  flex: 1;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+
+.game-card-body h3 {
+  font-size: 1.15rem;
+  line-height: 1.2;
+  text-transform: none;
+}
+
+.game-meta {
+  font-size: 0.85rem;
+}
+
 .panel {
   position: relative;
   background: var(--surface);

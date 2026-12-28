@@ -1,9 +1,12 @@
 import type {
   ClearDateResponse,
+  CreateEntryInput,
+  Entry,
   ErrorBody,
   FieldErrors,
   LoginInput,
   RegisterInput,
+  SearchGamesResponse,
   SessionResponse,
   User,
 } from "./types.js";
@@ -178,6 +181,17 @@ export const getClearDate = (): Promise<ClearDateResponse> =>
 export const updateMe = (input: { weeklyHours: number }): Promise<{ user: User }> =>
   request<{ user: User }>("/api/users/me", {
     method: "PATCH",
+    body: JSON.stringify(input),
+  });
+
+export const searchGames = (query: string, page = 1): Promise<SearchGamesResponse> =>
+  request<SearchGamesResponse>(
+    `/api/games/search?q=${encodeURIComponent(query)}&page=${page}`,
+  );
+
+export const createEntry = (input: CreateEntryInput): Promise<{ entry: Entry }> =>
+  request<{ entry: Entry }>("/api/entries", {
+    method: "POST",
     body: JSON.stringify(input),
   });
 

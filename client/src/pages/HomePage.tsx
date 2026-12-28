@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiErrorMessage, getClearDate, updateMe } from "../api/client.js";
 import type { ClearDateResponse } from "../api/types.js";
 import { CommitNumberInput } from "../components/CommitNumberInput.js";
+import { GameSearch } from "../components/GameSearch.js";
 import { StatusRing } from "../components/StatusRing.js";
 import { formatClearDate, formatHours } from "../utils/numbers.js";
 
@@ -97,6 +98,11 @@ export const HomePage = () => {
             {data ? data.estimatedGameCount : "—"}
             {data && <span className="muted"> of {data.gameCount} games</span>}
           </span>
+        </div>
+      </div>
+      <div className="dashboard-layout">
+        <div className="dashboard-main">
+          <GameSearch onEntryAdded={() => void load()} />
         </div>
       </div>
     </section>

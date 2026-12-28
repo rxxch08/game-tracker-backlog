@@ -246,4 +246,54 @@ describe("client API", () => {
       message: "weeklyHours must be <= 168",
     });
   });
+
+  it("searches RAWG games and creates entries with the expected payloads", async () => {
+    await login();
+    const searchBody = {
+      results: [
+        {
+          rawgId: 3328,
+          slug: "zelda",
+          name: "Zelda",
+          coverUrl: null,
+          released: "2017-03-03",
+          rating: 4.5,
+          metacritic: 97,
+          playtimeHours: 38,
+          genres: ["Adventure"],
+          platforms: ["Switch"],
+          entryId: null,
+        },
+      ],
+      total: 1,
+      page: 1,
+      hasNext: false,
+    };
+    const entry = { id: "1", status: "backlog", hoursPlayed: 0, game: { rawgId: 3328 } };
+    const fetchMock = stubFetch((url) => {
+      if (url === "/api/games/search?q=zelda%20breath&page=2") return json(searchBody);
+      if (url === "/api/entries") return json({ entry }, 201);
+      throw new Error(`Unexpected request: ${url}`);
+    });
+
+    await expect(api.searchGames("zelda breath", 2)).resolves.toEqual(searchBody);
+    await expect(api.createEntry({ rawgId: 3328 })).resolves.toEqual({ entry });
+    expect(fetchMock.mock.calls[1]?.[1]?.method).toBe("POST");
+    expect(fetchMock.mock.calls[1]?.[1]?.body).toBe(JSON.stringify({ rawgId: 3328 }));
+  });
+
+  it("surfaces RAWG unavailability and duplicate entry errors", async () => {
+    await login();
+    stubFetch((url) =>
+      url.startsWith("/api/games/search")
+        ? json({ error: "Game search is not configured: RAWG_API_KEY is missing" }, 503)
+        : json({ error: "This game is already in your list" }, 409),
+    );
+
+    await expect(api.searchGames("zelda")).rejects.toMatchObject({ status: 503 });
+    await expect(api.createEntry({ rawgId: 3328 })).rejects.toMatchObject({
+      status: 409,
+      message: "This game is already in your list",
+    });
+  });
 });
