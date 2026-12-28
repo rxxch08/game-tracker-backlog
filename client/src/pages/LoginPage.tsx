@@ -30,53 +30,60 @@ export const LoginPage = () => {
     }
   };
 
+  const ringState = submitting ? "loading" : error ? "error" : "idle";
+  const ringLabel = submitting
+    ? "Authenticating"
+    : error
+      ? "Authentication failed"
+      : "Standby";
+
   return (
-    <section className="panel stack">
-      <span className="eyebrow">Access terminal</span>
-      <h1>Log in</h1>
-      {sessionError && (
-        <div className="alert" data-tone="warning" role="alert">
-          {sessionError}
-        </div>
-      )}
-      <form className="stack" onSubmit={handleSubmit} noValidate>
-        <Field
-          label="Username or email"
-          name="identifier"
-          autoComplete="username"
-          required
-          value={identifier}
-          onChange={(event) => setIdentifier(event.target.value)}
-        />
-        <Field
-          label="Password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-        <div className="btn-frame">
-          <button className="btn" type="submit" disabled={submitting}>
-            {submitting ? "Authenticating" : "Log in"}
-          </button>
-        </div>
-      </form>
-      <div aria-live="polite">
-        {submitting && <StatusRing state="loading" label="Authenticating" />}
-        {!submitting && error && (
-          <div className="stack">
-            <StatusRing state="error" label="Authentication failed" />
-            <div className="alert" role="alert">
-              {error}
-            </div>
+    <div className="auth-layout">
+      <aside className="auth-aside">
+        <h1>Backlog Clear</h1>
+        <p className="auth-tagline">Find out when you'll finally finish your list.</p>
+        <StatusRing state={ringState} label={ringLabel} size="hero" />
+      </aside>
+      <section className="panel stack auth-form-side">
+        <h2>Log in</h2>
+        {sessionError && (
+          <div className="alert" data-tone="warning" role="alert">
+            {sessionError}
           </div>
         )}
-      </div>
-      <p className="muted">
-        No account? <Link to="/register">Create one</Link>
-      </p>
-    </section>
+        <form className="stack" onSubmit={handleSubmit} noValidate>
+          <Field
+            label="Username or email"
+            name="identifier"
+            autoComplete="username"
+            required
+            value={identifier}
+            onChange={(event) => setIdentifier(event.target.value)}
+          />
+          <Field
+            label="Password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+          <div className="btn-frame">
+            <button className="btn" type="submit" disabled={submitting}>
+              {submitting ? "Authenticating" : "Log in"}
+            </button>
+          </div>
+        </form>
+        {error && (
+          <div className="alert" role="alert">
+            {error}
+          </div>
+        )}
+        <p className="muted">
+          No account? <Link to="/register">Create one</Link>
+        </p>
+      </section>
+    </div>
   );
 };

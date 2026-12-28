@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   --bg: #0A1626;
   --surface: #12253D;
   --text: #EAF6FF;
@@ -145,6 +146,44 @@ p {
   max-width: 32rem;
 }
 
+.auth-layout {
+  align-items: center;
+  display: grid;
+  gap: clamp(1.5rem, 4vw, 4rem);
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 auto;
+  max-width: 68rem;
+}
+
+.auth-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.auth-tagline {
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, 2.5vw, 1.45rem);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  max-width: 26rem;
+}
+
+.auth-form-side .stack {
+  max-width: none;
+}
+
+@media (min-width: 60rem) {
+  .auth-layout {
+    grid-template-columns: minmax(0, 1.1fr) minmax(20rem, 0.9fr);
+  }
+
+  .auth-aside h1 {
+    font-size: clamp(3.25rem, 6vw, 5rem);
+  }
+}
+
 .muted {
   color: var(--text-muted);
 }
@@ -209,6 +248,16 @@ p {
 
 .input::placeholder {
   color: var(--text-muted);
+}
+
+.input:-webkit-autofill,
+.input:-webkit-autofill:hover,
+.input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text);
+  -webkit-box-shadow: 0 0 0 1000px var(--surface-deep) inset;
+  box-shadow: 0 0 0 1000px var(--surface-deep) inset;
+  caret-color: var(--text);
+  transition: background-color 9999s ease-in-out 0s;
 }
 
 .field {
@@ -286,6 +335,55 @@ p {
   border-color: var(--error);
 }
 
+.status--hero {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  letter-spacing: 0.14em;
+  margin-top: clamp(0.5rem, 2vw, 1.5rem);
+}
+
+.status-ring--hero {
+  border-width: 1px;
+  height: clamp(10rem, 20vw, 15rem);
+  width: clamp(10rem, 20vw, 15rem);
+}
+
+.status-ring--hero::after {
+  display: none;
+}
+
+.status-triangle {
+  border-bottom: 5px solid transparent;
+  border-left: 8px solid currentColor;
+  border-top: 5px solid transparent;
+  opacity: 0.5;
+  position: absolute;
+}
+
+.status-triangle--top {
+  left: 50%;
+  top: -0.85rem;
+  transform: translateX(-50%) rotate(90deg);
+}
+
+.status-triangle--right {
+  right: -1rem;
+  top: 50%;
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.status-triangle--bottom {
+  bottom: -0.85rem;
+  left: 50%;
+  transform: translateX(-50%) rotate(-90deg);
+}
+
+.status[data-state="loading"] .status-ring--hero {
+  animation-duration: 1600ms;
+}
+
 .alert {
   background: var(--surface-deep);
   border: 1px solid var(--line);
@@ -335,7 +433,8 @@ p {
     transition-duration: 0.01ms !important;
   }
 
-  .status[data-state="loading"] .status-ring {
+  .status[data-state="loading"] .status-ring,
+  .status[data-state="loading"] .status-ring--hero {
     border-color: var(--warning);
   }
 }

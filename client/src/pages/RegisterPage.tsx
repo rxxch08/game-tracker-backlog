@@ -67,62 +67,70 @@ export const RegisterPage = () => {
     }
   };
 
+  const ringState = submitting ? "loading" : error ? "error" : "idle";
+  const ringLabel = submitting
+    ? "Creating profile"
+    : error
+      ? "Registration failed"
+      : "Standby";
+
   return (
-    <section className="panel stack">
-      <span className="eyebrow">New profile</span>
-      <h1>Sign up</h1>
-      <form className="stack" onSubmit={handleSubmit} noValidate>
-        <Field
-          label="Username"
-          name="username"
-          autoComplete="username"
-          hint="3-24 characters: letters, digits or underscores"
-          error={fieldErrors.username}
-          required
-          value={username}
-          onChange={(event) => setUsername(event.target.value)}
-        />
-        <Field
-          label="Email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          error={fieldErrors.email}
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-        <Field
-          label="Password"
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          hint="At least 8 characters, 72 bytes max"
-          error={fieldErrors.password}
-          required
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-        <div className="btn-frame">
-          <button className="btn" type="submit" disabled={submitting}>
-            {submitting ? "Creating profile" : "Create account"}
-          </button>
-        </div>
-      </form>
-      <div aria-live="polite">
-        {submitting && <StatusRing state="loading" label="Creating profile" />}
-        {!submitting && error && (
-          <div className="stack">
-            <StatusRing state="error" label="Registration failed" />
-            <div className="alert" role="alert">
-              {error}
-            </div>
+    <div className="auth-layout">
+      <aside className="auth-aside">
+        <h1>Backlog Clear</h1>
+        <p className="auth-tagline">Find out when you'll finally finish your list.</p>
+        <StatusRing state={ringState} label={ringLabel} size="hero" />
+      </aside>
+      <section className="panel stack auth-form-side">
+        <span className="eyebrow">New profile</span>
+        <h2>Sign up</h2>
+        <form className="stack" onSubmit={handleSubmit} noValidate>
+          <Field
+            label="Username"
+            name="username"
+            autoComplete="username"
+            hint="3-24 characters: letters, digits or underscores"
+            error={fieldErrors.username}
+            required
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
+          />
+          <Field
+            label="Email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            error={fieldErrors.email}
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+          <Field
+            label="Password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            hint="At least 8 characters, 72 bytes max"
+            error={fieldErrors.password}
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+          <div className="btn-frame">
+            <button className="btn" type="submit" disabled={submitting}>
+              {submitting ? "Creating profile" : "Create account"}
+            </button>
+          </div>
+        </form>
+        {error && (
+          <div className="alert" role="alert">
+            {error}
           </div>
         )}
-      </div>
-      <p className="muted">
-        Already registered? <Link to="/login">Log in</Link>
-      </p>
-    </section>
+        <p className="muted">
+          Already registered? <Link to="/login">Log in</Link>
+        </p>
+      </section>
+    </div>
   );
 };
