@@ -1,4 +1,5 @@
 import type {
+  ClearDateResponse,
   ErrorBody,
   FieldErrors,
   LoginInput,
@@ -170,6 +171,15 @@ export const logout = async (): Promise<void> => {
 export const restoreSession = (): Promise<SessionResponse> => refreshSession();
 
 export const getMe = (): Promise<{ user: User }> => request<{ user: User }>("/api/auth/me");
+
+export const getClearDate = (): Promise<ClearDateResponse> =>
+  request<ClearDateResponse>("/api/stats/clear-date");
+
+export const updateMe = (input: { weeklyHours: number }): Promise<{ user: User }> =>
+  request<{ user: User }>("/api/users/me", {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
 
 export const apiErrorMessage = (err: unknown): string =>
   err instanceof ApiError ? err.message : "Network error, please try again";

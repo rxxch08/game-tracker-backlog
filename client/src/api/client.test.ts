@@ -212,4 +212,38 @@ describe("client API", () => {
     await expect(api.logout()).rejects.toThrow("Network down");
     expect(api.getAccessToken()).toBeNull();
   });
+
+  it("reads the clear date and updates weekly hours with authenticated requests", async () => {
+    await login();
+    const clearDate = {
+      clearDate: "2026-11-10",
+      remainingHours: 120,
+      weeklyHours: 10,
+      gameCount: 12,
+      estimatedGameCount: 4,
+    };
+    const fetchMock = stubFetch((url) => {
+      if (url === "/api/stats/clear-date") return json(clearDate);
+      if (url === "/api/users/me") return json({ user: { ...user, weeklyHours: 12.5 } });
+      throw new Error(`Unexpected request: ${url}`);
+    });
+
+    await expect(api.getClearDate()).resolves.toEqual(clearDate);
+    await expect(api.updateMe({ weeklyHours: 12.5 })).resolves.toMatchObject({
+      user: { weeklyHours: 12.5 },
+    });
+    expect(headerOf(fetchMock.mock.calls[1], "Authorization")).toBe("Bearer access-1");
+    expect(fetchMock.mock.calls[1]?.[1]?.method).toBe("PATCH");
+    expect(fetchMock.mock.calls[1]?.[1]?.body).toBe(JSON.stringify({ weeklyHours: 12.5 }));
+  });
+
+  it("exposes server validation errors when updating weekly hours", async () => {
+    await login();
+    stubFetch(() => json({ error: "weeklyHours must be <= 168" }, 400));
+
+    await expect(api.updateMe({ weeklyHours: 200 })).rejects.toMatchObject({
+      status: 400,
+      message: "weeklyHours must be <= 168",
+    });
+  });
 });

@@ -85,12 +85,133 @@ p {
   min-height: 100dvh;
 }
 
+.app-header {
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  border-bottom: 1px solid var(--line);
+}
+
+.app-header-inner,
+.app-header-status {
+  margin: 0 auto;
+  max-width: 64rem;
+  padding: 1rem clamp(1.25rem, 5vw, 4rem);
+}
+
+.app-header-inner {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.app-brand {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.app-header-user {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.app-username {
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.app-header-status {
+  padding-top: 0;
+}
+
 .app-main {
   flex: 1;
   width: 100%;
   max-width: 64rem;
   margin: 0 auto;
   padding: clamp(2rem, 7vw, 6rem) clamp(1.25rem, 5vw, 4rem);
+}
+
+.dashboard-hero {
+  gap: clamp(1.25rem, 3vw, 2.25rem);
+}
+
+.hero-heading {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  justify-content: space-between;
+}
+
+.hero-date {
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, 8vw, 6rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.hero-stats {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 48rem) {
+  .hero-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.hero-stat {
+  background: var(--surface-deep);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem 1.25rem;
+}
+
+.hero-stat-label {
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.hero-stat-value {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.hero-stat-value .muted {
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.commit-field {
+  gap: 0.35rem;
+}
+
+.commit-field .input {
+  max-width: 11rem;
+  padding: 0.4rem 0.75rem;
 }
 
 .panel {

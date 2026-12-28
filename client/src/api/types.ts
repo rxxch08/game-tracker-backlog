@@ -26,6 +26,14 @@ export type RegisterInput = {
   password: string;
 };
 
+export type ClearDateResponse = {
+  clearDate: string | null;
+  remainingHours: number;
+  weeklyHours: number;
+  gameCount: number;
+  estimatedGameCount: number;
+};
+
 export type FieldErrors = Record<string, string[] | undefined>;
 
 export type ErrorBody = {

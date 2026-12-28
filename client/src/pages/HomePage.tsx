@@ -1,56 +1,103 @@
-import { useState } from "react";
-import { apiErrorMessage } from "../api/client.js";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { apiErrorMessage, getClearDate, updateMe } from "../api/client.js";
+import type { ClearDateResponse } from "../api/types.js";
+import { CommitNumberInput } from "../components/CommitNumberInput.js";
 import { StatusRing } from "../components/StatusRing.js";
-import { useAuth } from "../context/AuthContext.js";
+import { formatClearDate, formatHours } from "../utils/numbers.js";
 
 export const HomePage = () => {
-  const { user, logout } = useAuth();
-  const [signingOut, setSigningOut] = useState(false);
+  const [data, setData] = useState<ClearDateResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [savingHours, setSavingHours] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const requestId = useRef(0);
 
-  const handleLogout = async () => {
-    setSigningOut(true);
+  const load = useCallback(async () => {
+    const id = ++requestId.current;
+    setLoading(true);
     setError(null);
     try {
-      await logout();
+      const next = await getClearDate();
+      if (id === requestId.current) setData(next);
+    } catch (err) {
+      if (id === requestId.current) setError(apiErrorMessage(err));
+    } finally {
+      if (id === requestId.current) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const commitWeeklyHours = async (weeklyHours: number): Promise<boolean> => {
+    setSavingHours(true);
+    try {
+      await updateMe({ weeklyHours });
+      await load();
+      return true;
     } catch (err) {
       setError(apiErrorMessage(err));
+      return false;
     } finally {
-      setSigningOut(false);
+      setSavingHours(false);
     }
   };
 
+  const busy = loading || savingHours;
+  const ringState = busy ? "loading" : error ? "error" : "idle";
+  const ringLabel = savingHours
+    ? "Updating weekly hours"
+    : loading
+      ? "Loading clear date"
+      : error
+        ? "Clear date unavailable"
+        : "Backlog clear date";
+
   return (
-    <section className="stack">
-      <span className="eyebrow">Session active</span>
-      <h1>Backlog Clear</h1>
-      <StatusRing state="idle" label="Connected" />
-      <div className="panel stack">
-        <h2>Profile</h2>
-        <p>
-          <span className="muted">Username: </span>
-          {user?.username}
-        </p>
-        <p>
-          <span className="muted">Email: </span>
-          {user?.email}
-        </p>
-        <div className="btn-frame">
-          <button className="btn btn-secondary" type="button" onClick={handleLogout} disabled={signingOut}>
-            {signingOut ? "Logging out" : "Log out"}
-          </button>
-        </div>
+    <section className="stack dashboard-hero">
+      <div className="hero-heading">
+        <span className="eyebrow">Backlog clear date</span>
+        <StatusRing state={ringState} label={ringLabel} />
       </div>
-      <div aria-live="polite">
-        {signingOut && <StatusRing state="loading" label="Logging out" />}
-        {!signingOut && error && (
-          <div className="stack">
-            <StatusRing state="error" label="Logout error" />
-            <div className="alert" role="alert">
-              {error}
-            </div>
-          </div>
-        )}
+      {error && (
+        <div className="alert" role="alert">
+          {error}
+        </div>
+      )}
+      <p className="hero-date" aria-live="polite">
+        {data ? (data.clearDate ? formatClearDate(data.clearDate) : "All clear") : "—"}
+      </p>
+      <div className="hero-stats">
+        <div className="hero-stat">
+          <span className="hero-stat-label">Remaining hours</span>
+          <span className="hero-stat-value">{data ? formatHours(data.remainingHours) : "—"}</span>
+        </div>
+        <div className="hero-stat">
+          <span className="hero-stat-label">Weekly hours</span>
+          {data ? (
+            <CommitNumberInput
+              name="weekly-hours"
+              label="Hours per week"
+              value={data.weeklyHours}
+              min={0}
+              max={168}
+              exclusiveMin
+              disabled={savingHours}
+              format={formatHours}
+              onCommit={commitWeeklyHours}
+            />
+          ) : (
+            <span className="hero-stat-value">—</span>
+          )}
+        </div>
+        <div className="hero-stat">
+          <span className="hero-stat-label">Estimated games</span>
+          <span className="hero-stat-value">
+            {data ? data.estimatedGameCount : "—"}
+            {data && <span className="muted"> of {data.gameCount} games</span>}
+          </span>
+        </div>
       </div>
     </section>
   );
