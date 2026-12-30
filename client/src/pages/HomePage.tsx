@@ -4,6 +4,7 @@ import type { ClearDateResponse } from "../api/types.js";
 import { BacklogList } from "../components/BacklogList.js";
 import { CommitNumberInput } from "../components/CommitNumberInput.js";
 import { GameSearch } from "../components/GameSearch.js";
+import { OnboardingSteps } from "../components/OnboardingSteps.js";
 import { RoulettePanel } from "../components/RoulettePanel.js";
 import { SessionBanner } from "../components/SessionBanner.js";
 import { StatusRing } from "../components/StatusRing.js";
@@ -13,6 +14,7 @@ import {
   playtimeEstimateLabel,
 } from "../utils/dashboard.js";
 import { formatHours } from "../utils/numbers.js";
+import { CALCULATION_EXPLANATION } from "../utils/onboarding.js";
 
 export const HomePage = () => {
   const [backlogVersion, setBacklogVersion] = useState(0);
@@ -22,6 +24,7 @@ export const HomePage = () => {
   const [data, setData] = useState<ClearDateResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [savingHours, setSavingHours] = useState(false);
+  const [showCalculation, setShowCalculation] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const requestId = useRef(0);
 
@@ -57,6 +60,10 @@ export const HomePage = () => {
     }
   };
 
+  const focusGameSearch = () => {
+    document.getElementById("game-search")?.focus();
+  };
+
   const busy = loading || savingHours;
   const ringLabel = savingHours ? "Updating weekly hours" : "Loading clear date";
   const headline = clearDateHeadline(data);
@@ -78,6 +85,34 @@ export const HomePage = () => {
       <p className="hero-summary" aria-live="polite">
         {clearDateSummary(data)}
       </p>
+      <div className="clear-date-help">
+        <button
+          className="clear-date-help-btn"
+          type="button"
+          aria-expanded={showCalculation}
+          aria-controls="clear-date-calculation"
+          onClick={() => setShowCalculation((open) => !open)}
+        >
+          How is this calculated?
+        </button>
+        <div id="clear-date-calculation" className="clear-date-help-panel" hidden={!showCalculation}>
+          <ul>
+            {CALCULATION_EXPLANATION.map((sentence) => (
+              <li key={sentence}>{sentence}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      {headline.empty && (
+        <div className="empty-onboarding">
+          <OnboardingSteps />
+          <div className="btn-frame">
+            <button className="btn" type="button" onClick={focusGameSearch}>
+              Add your first game
+            </button>
+          </div>
+        </div>
+      )}
       <div className="hero-stats">
         <div className="hero-stat">
           <span className="hero-stat-label">Remaining hours</span>

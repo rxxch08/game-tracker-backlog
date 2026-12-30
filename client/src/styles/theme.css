@@ -1214,6 +1214,143 @@ select.input {
   }
 }
 
+.onboarding-steps {
+  color: var(--text);
+  counter-reset: onboarding-step;
+  display: grid;
+  font-size: 0.95rem;
+  font-weight: 500;
+  gap: 0.45rem;
+  line-height: 1.45;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.onboarding-steps li {
+  align-items: baseline;
+  counter-increment: onboarding-step;
+  display: flex;
+  gap: 0.55rem;
+}
+
+.onboarding-steps li::before {
+  color: var(--blue-light);
+  content: counter(onboarding-step) ".";
+  font-family: var(--font-display);
+  font-weight: 600;
+  min-width: 1.1rem;
+}
+
+.auth-aside .onboarding-steps {
+  padding-left: 0.25rem;
+}
+
+.purpose-note {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  max-width: 34rem;
+}
+
+.clear-date-help {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.clear-date-help-btn {
+  background: none;
+  border: 0;
+  color: var(--blue-light);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  padding: 0.15rem 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.clear-date-help-btn:hover {
+  color: var(--blue);
+}
+
+.clear-date-help-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--blue-light);
+  color: var(--text);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  max-width: 42rem;
+  padding: 0.85rem 1.1rem;
+}
+
+.clear-date-help-panel ul {
+  display: grid;
+  gap: 0.35rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.clear-date-help-panel li {
+  padding-left: 0.95rem;
+  position: relative;
+}
+
+.clear-date-help-panel li::before {
+  color: var(--blue-light);
+  content: "—";
+  left: 0;
+  position: absolute;
+}
+
+.empty-onboarding {
+  align-items: flex-start;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--blue);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  max-width: 34rem;
+  padding: 1rem 1.25rem;
+  width: 100%;
+}
+
+.status-change-note {
+  background: rgba(31, 90, 138, 0.08);
+  border-left: 3px solid var(--blue-light);
+  color: var(--blue);
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.5;
+  max-width: 100%;
+  padding: 0.6rem 0.9rem;
+  width: 100%;
+}
+
+@media (max-width: 63.99rem) {
+  .auth-layout {
+    gap: 1.1rem;
+  }
+
+  .auth-aside {
+    gap: 0.75rem;
+  }
+
+  .auth-aside .onboarding-steps {
+    font-size: 0.85rem;
+    gap: 0.15rem;
+    line-height: 1.35;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

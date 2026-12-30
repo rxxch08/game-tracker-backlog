@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { apiErrorMessage } from "../api/client.js";
 import { Field } from "../components/Field.js";
+import { OnboardingSteps } from "../components/OnboardingSteps.js";
 import { StatusRing } from "../components/StatusRing.js";
 import { useAuth } from "../context/AuthContext.js";
 
@@ -42,6 +43,7 @@ export const LoginPage = () => {
       <aside className="auth-aside">
         <h1>Backlog Clear</h1>
         <p className="auth-tagline">Find out when you'll finally finish your list.</p>
+        <OnboardingSteps />
         <StatusRing state={ringState} label={ringLabel} />
       </aside>
       <section className="panel stack auth-form-side">

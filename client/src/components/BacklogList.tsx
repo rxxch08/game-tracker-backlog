@@ -7,6 +7,7 @@ import { SessionTimer } from "./SessionTimer.js";
 import { StatusRing } from "./StatusRing.js";
 import { formatHours } from "../utils/numbers.js";
 import { hasMorePages, remainingItems } from "../utils/pagination.js";
+import { STATUS_CHANGE_MESSAGES } from "../utils/onboarding.js";
 
 const ENTRY_STATUSES: EntryStatus[] = ["backlog", "playing", "completed", "dropped"];
 const STATUS_FILTERS: (EntryStatus | "all")[] = ["all", ...ENTRY_STATUSES];
@@ -38,6 +39,7 @@ export const BacklogList = ({
   const [mutatingId, setMutatingId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [highlight, setHighlight] = useState<{ entryId: string; key: number } | null>(null);
   const requestId = useRef(0);
   const cardRefs = useRef<Map<string, HTMLElement>>(new Map());
@@ -179,6 +181,9 @@ export const BacklogList = ({
     setError(null);
     try {
       const { entry } = await updateEntry(id, patch);
+      if (patch.status) {
+        setStatusMessage(STATUS_CHANGE_MESSAGES[patch.status]);
+      }
       if (filter !== "all" && entry.status !== filter) {
         await load(1, false);
       } else {
@@ -241,6 +246,11 @@ export const BacklogList = ({
           </div>
         ))}
       </div>
+      {statusMessage && (
+        <p className="status-change-note" role="status">
+          {statusMessage}
+        </p>
+      )}
       {error && (
         <div className="alert" role="alert">
           {error}

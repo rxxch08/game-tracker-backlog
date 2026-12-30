@@ -3,6 +3,7 @@ import { apiErrorMessage, getRoulette } from "../api/client.js";
 import type { RouletteResponse } from "../api/types.js";
 import { StatusRing } from "./StatusRing.js";
 import { describeNumberLimits, formatHours, parseNumberInput } from "../utils/numbers.js";
+import { ROULETTE_PURPOSE } from "../utils/onboarding.js";
 
 const HOURS_LIMITS = { min: 0, max: 24, exclusiveMin: true };
 
@@ -56,6 +57,7 @@ export const RoulettePanel = ({ platforms }: RoulettePanelProps) => {
         {loading && <StatusRing state="loading" label="Spinning" />}
         {!loading && error && <StatusRing state="error" label="No suggestion" />}
       </div>
+      <p className="purpose-note">{ROULETTE_PURPOSE}</p>
       <form className="stack" onSubmit={(event) => void spin(event)}>
         <div className="field">
           <label htmlFor="roulette-hours">I have (hours)</label>

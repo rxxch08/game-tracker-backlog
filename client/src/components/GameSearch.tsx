@@ -3,6 +3,7 @@ import { ApiError, apiErrorMessage, createEntry, searchGames } from "../api/clie
 import type { SearchGame } from "../api/types.js";
 import { StatusRing } from "./StatusRing.js";
 import { debounce } from "../utils/debounce.js";
+import { SEARCH_PURPOSE } from "../utils/onboarding.js";
 import { formatHours } from "../utils/numbers.js";
 
 type GameSearchProps = {
@@ -109,6 +110,7 @@ export const GameSearch = ({ onEntryAdded, onViewEntry }: GameSearchProps) => {
         {busy && <StatusRing state="loading" label={ringLabel} />}
         {!busy && error && <StatusRing state="error" label="Search failed" />}
       </div>
+      <p className="purpose-note">{SEARCH_PURPOSE}</p>
       <div className="field">
         <label htmlFor="game-search">Game title (at least 2 characters)</label>
         <div className="input-frame">
