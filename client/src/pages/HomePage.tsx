@@ -64,6 +64,11 @@ export const HomePage = () => {
     document.getElementById("game-search")?.focus();
   };
 
+  const viewEntry = (entryId: string) => {
+    jumpKeyRef.current += 1;
+    setJumpTarget({ entryId, key: jumpKeyRef.current });
+  };
+
   const busy = loading || savingHours;
   const ringLabel = savingHours ? "Updating weekly hours" : "Loading clear date";
   const headline = clearDateHeadline(data);
@@ -149,10 +154,7 @@ export const HomePage = () => {
               setBacklogVersion((version) => version + 1);
               void load();
             }}
-            onViewEntry={(entryId) => {
-              jumpKeyRef.current += 1;
-              setJumpTarget({ entryId, key: jumpKeyRef.current });
-            }}
+            onViewEntry={viewEntry}
           />
           <BacklogList
             version={backlogVersion}
@@ -166,7 +168,7 @@ export const HomePage = () => {
           />
         </div>
         <aside className="dashboard-side">
-          <RoulettePanel platforms={platforms} />
+          <RoulettePanel platforms={platforms} onViewEntry={viewEntry} />
         </aside>
       </div>
     </section>
