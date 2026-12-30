@@ -4,7 +4,7 @@ export const ENTRY_STATUSES = ["backlog", "playing", "completed", "dropped"] as 
 export type EntryStatus = (typeof ENTRY_STATUSES)[number];
 
 const statusSchema = z.enum(ENTRY_STATUSES);
-const platformSchema = z.string().trim().min(1).max(50);
+export const platformSchema = z.string().trim().min(1).max(50);
 // Calendar date without time, e.g. "2026-11-10"
 const dateSchema = z.string().date();
 

@@ -315,6 +315,135 @@ describe("entries API", () => {
       const check = await request(app).get(`/api/entries/${entryIds.alpha}`).set(auth(owner));
       expect(check.body.entry.rating).toBeNull();
     });
+
+    describe("date consistency", () => {
+      const setCompletedDates = async (startedAt: string, completedAt: string) => {
+        const res = await patch(owner, entryIds.zeta!, {
+          status: "completed",
+          startedAt,
+          completedAt,
+        });
+        expect(res.status).toBe(200);
+      };
+
+      const seedDates = async (
+        id: string,
+        status: string,
+        startedAt: string | null,
+        completedAt: string | null,
+      ) => {
+        await query(
+          "UPDATE entries SET status = $1, started_at = $2, completed_at = $3 WHERE id = $4",
+          [status, startedAt, completedAt, id],
+        );
+      };
+
+      const getDates = async (id: string) => {
+        const res = await request(app).get(`/api/entries/${id}`).set(auth(owner));
+        expect(res.status).toBe(200);
+        return { startedAt: res.body.entry.startedAt, completedAt: res.body.entry.completedAt };
+      };
+
+      it("rejects a startedAt later than the stored completedAt with 400", async () => {
+        await setCompletedDates("2021-01-01", "2021-01-02");
+        const res = await patch(owner, entryIds.zeta!, { startedAt: "2021-01-03" });
+        expect(res.status).toBe(400);
+        expect(await getDates(entryIds.zeta!)).toEqual({
+          startedAt: "2021-01-01",
+          completedAt: "2021-01-02",
+        });
+      });
+
+      it("rejects a completedAt earlier than the stored startedAt with 400", async () => {
+        await setCompletedDates("2021-01-01", "2021-01-02");
+        const res = await patch(owner, entryIds.zeta!, { completedAt: "2020-12-31" });
+        expect(res.status).toBe(400);
+        expect(await getDates(entryIds.zeta!)).toEqual({
+          startedAt: "2021-01-01",
+          completedAt: "2021-01-02",
+        });
+      });
+
+      it("rejects an auto-filled completedAt earlier than an explicit startedAt with 400", async () => {
+        const setup = await patch(owner, entryIds.zeta!, {
+          status: "backlog",
+          startedAt: "2099-01-01",
+          completedAt: null,
+        });
+        expect(setup.status).toBe(200);
+
+        const res = await patch(owner, entryIds.zeta!, { status: "completed" });
+        expect(res.status).toBe(400);
+        expect(await getDates(entryIds.zeta!)).toEqual({
+          startedAt: "2099-01-01",
+          completedAt: null,
+        });
+      });
+
+      it("rejects an auto-filled startedAt later than the stored completedAt with 400", async () => {
+        await seedDates(entryIds.beta!, "backlog", null, "2021-01-02");
+        const res = await patch(owner, entryIds.beta!, { status: "playing" });
+        expect(res.status).toBe(400);
+        expect(await getDates(entryIds.beta!)).toEqual({
+          startedAt: null,
+          completedAt: "2021-01-02",
+        });
+      });
+
+      it("clears completedAt when leaving completed, but keeps an explicit value", async () => {
+        await setCompletedDates("2021-01-01", "2021-01-02");
+
+        const explicit = await patch(owner, entryIds.zeta!, {
+          status: "playing",
+          completedAt: "2021-01-05",
+        });
+        expect(explicit.status).toBe(200);
+        expect(explicit.body.entry).toMatchObject({
+          status: "playing",
+          startedAt: "2021-01-01",
+          completedAt: "2021-01-05",
+        });
+
+        await setCompletedDates("2021-01-01", "2021-01-02");
+        const cleared = await patch(owner, entryIds.zeta!, { status: "backlog" });
+        expect(cleared.status).toBe(200);
+        expect(cleared.body.entry).toMatchObject({
+          status: "backlog",
+          startedAt: "2021-01-01",
+          completedAt: null,
+        });
+      });
+
+      it("does not clear completedAt when the stored status is not completed", async () => {
+        await seedDates(entryIds.beta!, "backlog", "2021-01-01", "2021-01-02");
+        const res = await patch(owner, entryIds.beta!, { status: "playing" });
+        expect(res.status).toBe(200);
+        expect(res.body.entry).toMatchObject({
+          status: "playing",
+          startedAt: "2021-01-01",
+          completedAt: "2021-01-02",
+        });
+      });
+
+      it("ignores inconsistent stored dates when the request does not touch status or dates", async () => {
+        await seedDates(entryIds.beta!, "backlog", "2021-05-02", "2021-05-01");
+        const res = await patch(owner, entryIds.beta!, {
+          rating: 8,
+          review: "Still good",
+          platform: "PC",
+          hoursPlayed: 3.5,
+        });
+        expect(res.status).toBe(200);
+        expect(res.body.entry).toMatchObject({
+          rating: 8,
+          review: "Still good",
+          platform: "PC",
+          hoursPlayed: 3.5,
+          startedAt: "2021-05-02",
+          completedAt: "2021-05-01",
+        });
+      });
+    });
   });
 
   describe("DELETE /api/entries/:id", () => {
