@@ -442,6 +442,29 @@ p {
   border: 1px solid var(--line);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  scroll-margin-top: 5rem;
+}
+
+.entry-card:focus {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.entry-card--highlight {
+  animation: entry-card-flash 2.2s ease-out;
+  border-color: var(--blue);
+}
+
+@keyframes entry-card-flash {
+  0% {
+    background-color: rgba(31, 90, 138, 0.28);
+    box-shadow: 0 0 0 4px rgba(31, 90, 138, 0.45);
+  }
+
+  100% {
+    background-color: var(--surface-deep);
+    box-shadow: 0 0 0 0 rgba(31, 90, 138, 0);
+  }
 }
 
 @media (min-width: 48rem) {
@@ -1191,5 +1214,11 @@ select.input {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .entry-card--highlight {
+    animation: none !important;
+    background-color: rgba(31, 90, 138, 0.16);
+    box-shadow: 0 0 0 3px rgba(31, 90, 138, 0.4);
   }
 }

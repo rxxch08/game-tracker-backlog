@@ -17,6 +17,7 @@ type BacklogListProps = {
   onChanged: () => void;
   onSessionSaved: () => void;
   onPlatformsChange?: (platforms: string[]) => void;
+  jumpTarget?: { entryId: string; key: number } | null;
 };
 
 export const BacklogList = ({
@@ -24,6 +25,7 @@ export const BacklogList = ({
   onChanged,
   onSessionSaved,
   onPlatformsChange,
+  jumpTarget = null,
 }: BacklogListProps) => {
   const { removeForEntry } = useTimer();
   const [filter, setFilter] = useState<EntryStatus | "all">("all");
@@ -36,7 +38,11 @@ export const BacklogList = ({
   const [mutatingId, setMutatingId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [highlight, setHighlight] = useState<{ entryId: string; key: number } | null>(null);
   const requestId = useRef(0);
+  const cardRefs = useRef<Map<string, HTMLElement>>(new Map());
+  const suppressAutoLoadRef = useRef(false);
+  const revealTokenRef = useRef(0);
 
   const load = useCallback(
     async (requestedPage: number, append: boolean) => {
@@ -69,8 +75,90 @@ export const BacklogList = ({
   );
 
   useEffect(() => {
+    if (suppressAutoLoadRef.current) return;
     void load(1, false);
   }, [load, version]);
+
+  useEffect(() => {
+    suppressAutoLoadRef.current = false;
+  });
+
+  useEffect(() => {
+    if (!jumpTarget) return;
+
+    const token = ++revealTokenRef.current;
+    const reqId = ++requestId.current;
+    suppressAutoLoadRef.current = true;
+
+    const reveal = async () => {
+      setFilter("all");
+      setLoading(true);
+      setLoadingMore(false);
+      setError(null);
+
+      let currentPage = 1;
+      let accumulated: Entry[] = [];
+
+      try {
+        for (;;) {
+          const response = await listEntries({ status: "all", page: currentPage, limit: 20 });
+          if (token !== revealTokenRef.current || reqId !== requestId.current) return;
+
+          accumulated =
+            currentPage === 1 ? response.entries : [...accumulated, ...response.entries];
+          setEntries(accumulated);
+          setTotal(response.total);
+          setPage(response.page);
+          setLimit(response.limit);
+          setLoading(false);
+
+          const found = response.entries.some((entry) => entry.id === jumpTarget.entryId);
+          if (found) {
+            setHighlight({ entryId: jumpTarget.entryId, key: jumpTarget.key });
+            return;
+          }
+          if (!hasMorePages(response.page, response.limit, response.total)) {
+            return;
+          }
+          currentPage = response.page + 1;
+        }
+      } catch (err) {
+        if (token !== revealTokenRef.current || reqId !== requestId.current) return;
+        setError(apiErrorMessage(err));
+        setEntries([]);
+      } finally {
+        if (token === revealTokenRef.current && reqId === requestId.current) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
+      }
+    };
+
+    void reveal();
+  }, [jumpTarget]);
+
+  useEffect(() => {
+    if (!highlight) return;
+    const card = cardRefs.current.get(highlight.entryId);
+    if (!card) return;
+
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    card.focus({ preventScroll: true });
+    card.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "center",
+    });
+
+    const timer = window.setTimeout(() => {
+      setHighlight((current) => (current?.key === highlight.key ? null : current));
+    }, 2200);
+
+    return () => window.clearTimeout(timer);
+  }, [highlight]);
 
   const platforms = useMemo(
     () =>
@@ -170,7 +258,19 @@ export const BacklogList = ({
         <>
           <div className="entry-list">
             {entries.map((entry) => (
-              <article className="entry-card" key={entry.id}>
+              <article
+                className={`entry-card${highlight?.entryId === entry.id ? " entry-card--highlight" : ""}`}
+                key={entry.id}
+                ref={(node) => {
+                  if (node) {
+                    cardRefs.current.set(entry.id, node);
+                  } else {
+                    cardRefs.current.delete(entry.id);
+                  }
+                }}
+                tabIndex={-1}
+                data-entry-id={entry.id}
+              >
                 {entry.game.coverUrl ? (
                   <img className="entry-cover" src={entry.game.coverUrl} alt="" loading="lazy" />
                 ) : (

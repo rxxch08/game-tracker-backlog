@@ -16,6 +16,8 @@ import { formatHours } from "../utils/numbers.js";
 
 export const HomePage = () => {
   const [backlogVersion, setBacklogVersion] = useState(0);
+  const [jumpTarget, setJumpTarget] = useState<{ entryId: string; key: number } | null>(null);
+  const jumpKeyRef = useRef(0);
   const [platforms, setPlatforms] = useState<string[]>([]);
   const [data, setData] = useState<ClearDateResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -112,6 +114,10 @@ export const HomePage = () => {
               setBacklogVersion((version) => version + 1);
               void load();
             }}
+            onViewEntry={(entryId) => {
+              jumpKeyRef.current += 1;
+              setJumpTarget({ entryId, key: jumpKeyRef.current });
+            }}
           />
           <BacklogList
             version={backlogVersion}
@@ -121,6 +127,7 @@ export const HomePage = () => {
               void load();
             }}
             onPlatformsChange={setPlatforms}
+            jumpTarget={jumpTarget}
           />
         </div>
         <aside className="dashboard-side">

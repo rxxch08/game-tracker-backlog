@@ -7,9 +7,10 @@ import { formatHours } from "../utils/numbers.js";
 
 type GameSearchProps = {
   onEntryAdded: () => void;
+  onViewEntry: (entryId: string) => void;
 };
 
-export const GameSearch = ({ onEntryAdded }: GameSearchProps) => {
+export const GameSearch = ({ onEntryAdded, onViewEntry }: GameSearchProps) => {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchGame[]>([]);
   const [page, setPage] = useState(1);
@@ -19,6 +20,7 @@ export const GameSearch = ({ onEntryAdded }: GameSearchProps) => {
   const [searchingMore, setSearchingMore] = useState(false);
   const [addingRawgId, setAddingRawgId] = useState<number | null>(null);
   const [addedIds, setAddedIds] = useState<Record<number, boolean>>({});
+  const [addedEntryIds, setAddedEntryIds] = useState<Record<number, string>>({});
   const [error, setError] = useState<string | null>(null);
   const requestId = useRef(0);
 
@@ -78,13 +80,15 @@ export const GameSearch = ({ onEntryAdded }: GameSearchProps) => {
     setAddingRawgId(game.rawgId);
     setError(null);
     try {
-      await createEntry({ rawgId: game.rawgId });
+      const { entry } = await createEntry({ rawgId: game.rawgId });
       setAddedIds((current) => ({ ...current, [game.rawgId]: true }));
+      setAddedEntryIds((current) => ({ ...current, [game.rawgId]: entry.id }));
       onEntryAdded();
     } catch (err) {
       setError(apiErrorMessage(err));
       if (err instanceof ApiError && err.status === 409) {
         setAddedIds((current) => ({ ...current, [game.rawgId]: true }));
+        void runSearch(query.trim(), 1);
       }
     } finally {
       setAddingRawgId(null);
@@ -153,18 +157,28 @@ export const GameSearch = ({ onEntryAdded }: GameSearchProps) => {
                     <p className="muted game-meta">{game.genres.join(", ")}</p>
                   )}
                   <div className="btn-frame">
-                    <button
-                      className={`btn${inList ? " btn-secondary" : ""}`}
-                      type="button"
-                      disabled={inList || addingRawgId !== null}
-                      onClick={() => void handleAdd(game)}
-                    >
-                      {inList
-                        ? "In your list"
-                        : addingRawgId === game.rawgId
-                          ? "Adding"
-                          : "Add to backlog"}
-                    </button>
+                    {inList ? (
+                      <button
+                        className="btn"
+                        type="button"
+                        disabled={!game.entryId && !addedEntryIds[game.rawgId]}
+                        onClick={() => {
+                          const targetId = game.entryId ?? addedEntryIds[game.rawgId];
+                          if (targetId) onViewEntry(targetId);
+                        }}
+                      >
+                        View in my backlog
+                      </button>
+                    ) : (
+                      <button
+                        className="btn"
+                        type="button"
+                        disabled={addingRawgId !== null}
+                        onClick={() => void handleAdd(game)}
+                      >
+                        {addingRawgId === game.rawgId ? "Adding" : "Add to backlog"}
+                      </button>
+                    )}
                   </div>
                 </div>
               </article>
