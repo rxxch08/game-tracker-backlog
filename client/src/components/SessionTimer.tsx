@@ -20,6 +20,7 @@ type SessionTimerProps = {
 export const SessionTimer = ({ entry, onSaved }: SessionTimerProps) => {
   const {
     state,
+    tooShortEntryId,
     elapsed,
     start,
     pause,
@@ -34,6 +35,7 @@ export const SessionTimer = ({ entry, onSaved }: SessionTimerProps) => {
 
   const active = state.active?.entryId === entry.id ? state.active : null;
   const pending = state.pending?.entryId === entry.id ? state.pending : null;
+  const tooShort = tooShortEntryId === entry.id && !state.active && !state.pending;
   const [hours, setHours] = useState("0");
   const [minutes, setMinutes] = useState("0");
   const [inputError, setInputError] = useState<string | null>(null);
@@ -130,6 +132,11 @@ export const SessionTimer = ({ entry, onSaved }: SessionTimerProps) => {
       <p className="field-hint timer-note">
         Sessions under 6 minutes aren&apos;t saved. Time is rounded to 0.1 h.
       </p>
+      {tooShort && (
+        <p className="timer-too-short" role="status">
+          Session too short to save
+        </p>
+      )}
       {pending && (
         <form className="session-confirm" onSubmit={(event) => void handleSave(event)}>
           <p className="session-confirm-title">{describeDurationPrompt(pending.durationMs)}</p>

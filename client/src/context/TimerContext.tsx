@@ -14,6 +14,7 @@ import {
 } from "../api/client.js";
 import {
   buildSessionPatch,
+  canSaveDuration,
   clearForEntry,
   discardPending,
   elapsedMs,
@@ -35,6 +36,7 @@ type SavePendingInput = {
 
 type TimerContextValue = {
   state: TimerState;
+  tooShortEntryId: string | null;
   now: number;
   elapsed: (entryId: string) => number;
   start: (entryId: string, gameName: string) => void;
@@ -61,6 +63,7 @@ export const TimerProvider = ({ children }: { children: ReactNode }) => {
   const [now, setNow] = useState(() => Date.now());
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [tooShortEntryId, setTooShortEntryId] = useState<string | null>(null);
   const stateRef = useRef(state);
   const savingRef = useRef(false);
 
@@ -78,6 +81,7 @@ export const TimerProvider = ({ children }: { children: ReactNode }) => {
     setState(loaded);
     setHydratedFor(userId);
     setSaveError(null);
+    setTooShortEntryId(null);
   }, [userId]);
 
   useEffect(() => {
@@ -106,6 +110,7 @@ export const TimerProvider = ({ children }: { children: ReactNode }) => {
 
   const start = useCallback(
     (entryId: string, gameName: string) => {
+      setTooShortEntryId(null);
       update((current) => startSession(current, entryId, gameName, Date.now()));
       setNow(Date.now());
     },
@@ -123,8 +128,15 @@ export const TimerProvider = ({ children }: { children: ReactNode }) => {
   }, [update]);
 
   const stop = useCallback(() => {
-    update((current) => stopSession(current, Date.now()));
-    setNow(Date.now());
+    const now = Date.now();
+    const active = stateRef.current.active;
+    if (active && !canSaveDuration(elapsedMs(active, now))) {
+      setTooShortEntryId(active.entryId);
+    } else {
+      setTooShortEntryId(null);
+    }
+    update((current) => stopSession(current, now));
+    setNow(now);
   }, [update]);
 
   const cancelPending = useCallback(() => {
@@ -134,6 +146,7 @@ export const TimerProvider = ({ children }: { children: ReactNode }) => {
 
   const removeForEntry = useCallback(
     (entryId: string) => {
+      setTooShortEntryId((current) => (current === entryId ? null : current));
       update((current) => clearForEntry(current, entryId));
     },
     [update],
@@ -176,6 +189,7 @@ export const TimerProvider = ({ children }: { children: ReactNode }) => {
     <TimerContext.Provider
       value={{
         state,
+        tooShortEntryId,
         now,
         elapsed,
         start,

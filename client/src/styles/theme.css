@@ -455,6 +455,13 @@ p {
   border-color: var(--blue);
 }
 
+.timer-too-short {
+  color: #8A5A00;
+  font-size: 0.85rem;
+  font-weight: 500;
+  margin: 0;
+}
+
 @keyframes entry-card-flash {
   0% {
     background-color: rgba(31, 90, 138, 0.28);

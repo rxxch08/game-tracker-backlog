@@ -8,6 +8,7 @@ import {
   elapsedMs,
   formatClock,
   loadTimerState,
+  MIN_SESSION_MS,
   pauseSession,
   resumeSession,
   saveTimerState,
@@ -79,14 +80,60 @@ describe("session timer logic", () => {
     const state = startSession({ active: null, pending: null }, "1", "A", now);
     expect(startSession(state, "2", "B", now + 1000)).toBe(state);
 
-    const stopped = stopSession(state, now + 5 * 60_000);
+    const stopped = stopSession(state, now + 10 * 60_000);
     expect(stopped.active).toBeNull();
     expect(stopped.pending?.entryId).toBe("1");
-    expect(startSession(stopped, "2", "B", now + 600_000)).toBe(stopped);
+    expect(startSession(stopped, "2", "B", now + 700_000)).toBe(stopped);
 
     expect(discardPending(stopped).pending).toBeNull();
     expect(clearForEntry(stopped, "1")).toEqual({ active: null, pending: null });
     expect(clearForEntry(stopped, "2")).toEqual(stopped);
+  });
+
+  it("discards sessions under 6 minutes at stop without blocking other timers", () => {
+    const now = Date.now();
+    for (const durationMs of [0, 30_000, 5 * 60_000, 6 * 60_000 - 1]) {
+      const running = startSession({ active: null, pending: null }, "1", "A", now);
+      const stopped = stopSession(running, now + durationMs);
+      expect(stopped).toEqual({ active: null, pending: null });
+
+      const other = startSession(stopped, "2", "B", now + durationMs + 1000);
+      expect(other.active?.entryId).toBe("2");
+      expect(other.pending).toBeNull();
+    }
+
+    const running = startSession({ active: null, pending: null }, "1", "A", now);
+    const exactBoundary = stopSession(running, now + MIN_SESSION_MS);
+    expect(exactBoundary.pending).toEqual({ entryId: "1", gameName: "A", durationMs: MIN_SESSION_MS });
+
+    const pausedShort = pauseSession(running, now + 2 * 60_000);
+    expect(stopSession(pausedShort, now + 60 * 60_000)).toEqual({ active: null, pending: null });
+  });
+
+  it("drops stored pending sessions under 6 minutes when loading from localStorage", () => {
+    const storage = createStorage();
+    const shortPending = { entryId: "1", gameName: "Short", durationMs: 2 * 60_000 };
+    storage.map.set(storageKey("u1"), JSON.stringify({ active: null, pending: shortPending }));
+
+    const loaded = loadTimerState("u1", storage);
+    expect(loaded).toEqual({ active: null, pending: null });
+    expect(startSession(loaded, "2", "Other", Date.now()).active?.entryId).toBe("2");
+
+    const activeSession = { entryId: "3", gameName: "Active", startedAt: Date.now(), accumulatedMs: 0 };
+    storage.map.set(
+      storageKey("u1"),
+      JSON.stringify({ active: activeSession, pending: { ...shortPending, durationMs: 0 } }),
+    );
+    expect(loadTimerState("u1", storage)).toEqual({ active: activeSession, pending: null });
+
+    storage.map.set(
+      storageKey("u1"),
+      JSON.stringify({
+        active: null,
+        pending: { entryId: "4", gameName: "Long", durationMs: MIN_SESSION_MS },
+      }),
+    );
+    expect(loadTimerState("u1", storage).pending?.durationMs).toBe(MIN_SESSION_MS);
   });
 
   it("enforces the 6-minute threshold and rounds to server precision", () => {

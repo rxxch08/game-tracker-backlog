@@ -116,12 +116,16 @@ export const resumeSession = (state: TimerState, now: number): TimerState => {
 export const stopSession = (state: TimerState, now: number): TimerState => {
   const { active } = state;
   if (!active) return state;
+  const durationMs = elapsedMs(active, now);
+  if (!canSaveDuration(durationMs)) {
+    return { active: null, pending: null };
+  }
   return {
     active: null,
     pending: {
       entryId: active.entryId,
       gameName: active.gameName,
-      durationMs: elapsedMs(active, now),
+      durationMs,
     },
   };
 };
@@ -153,8 +157,7 @@ const isPendingSession = (value: unknown): value is PendingSession => {
     typeof session.entryId === "string" &&
     typeof session.gameName === "string" &&
     typeof session.durationMs === "number" &&
-    Number.isFinite(session.durationMs) &&
-    session.durationMs >= 0
+    canSaveDuration(session.durationMs)
   );
 };
 
