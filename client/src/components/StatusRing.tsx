@@ -22,6 +22,7 @@ export const StatusRing = ({ state, label, size = "compact" }: StatusRingProps) 
           <span className="status-triangle status-triangle--top" />
           <span className="status-triangle status-triangle--right" />
           <span className="status-triangle status-triangle--bottom" />
+          <span className="status-triangle status-triangle--left" />
         </>
       )}
     </span>
