@@ -75,32 +75,38 @@ export const SessionTimer = ({ entry, onSaved }: SessionTimerProps) => {
               {formatClock(elapsed(entry.id))}
             </time>
             {active.startedAt !== null ? (
-              <button
-                className="btn btn-secondary"
-                type="button"
-                aria-label={`Pause session for ${gameLabel}`}
-                onClick={pause}
-              >
-                Pause
-              </button>
+              <div className="btn-frame">
+                <button
+                  className="btn btn-secondary"
+                  type="button"
+                  aria-label={`Pause session for ${gameLabel}`}
+                  onClick={pause}
+                >
+                  Pause
+                </button>
+              </div>
             ) : (
+              <div className="btn-frame">
+                <button
+                  className="btn btn-secondary"
+                  type="button"
+                  aria-label={`Resume session for ${gameLabel}`}
+                  onClick={resume}
+                >
+                  Resume
+                </button>
+              </div>
+            )}
+            <div className="btn-frame">
               <button
                 className="btn btn-secondary"
                 type="button"
-                aria-label={`Resume session for ${gameLabel}`}
-                onClick={resume}
+                aria-label={`Stop session for ${gameLabel}`}
+                onClick={stop}
               >
-                Resume
+                Stop
               </button>
-            )}
-            <button
-              className="btn btn-secondary"
-              type="button"
-              aria-label={`Stop session for ${gameLabel}`}
-              onClick={stop}
-            >
-              Stop
-            </button>
+            </div>
           </>
         ) : state.active || state.pending ? (
           <p className="muted timer-hint">
@@ -109,14 +115,16 @@ export const SessionTimer = ({ entry, onSaved }: SessionTimerProps) => {
               : `Confirm the pending session for ${state.pending?.gameName ?? "another game"}`}
           </p>
         ) : (
-          <button
-            className="btn btn-secondary"
-            type="button"
-            aria-label={`Start session for ${gameLabel}`}
-            onClick={() => start(entry.id, gameLabel)}
-          >
-            Start
-          </button>
+          <div className="btn-frame">
+            <button
+              className="btn btn-secondary"
+              type="button"
+              aria-label={`Start session for ${gameLabel}`}
+              onClick={() => start(entry.id, gameLabel)}
+            >
+              Start
+            </button>
+          </div>
         )}
       </div>
       <p className="field-hint timer-note">
@@ -183,17 +191,21 @@ export const SessionTimer = ({ entry, onSaved }: SessionTimerProps) => {
             </label>
           )}
           <div className="confirm-actions">
-            <button className="btn" type="submit" disabled={!savable || saving}>
-              {saving ? "Saving" : "Save"}
-            </button>
-            <button
-              className="btn btn-secondary"
-              type="button"
-              disabled={saving}
-              onClick={cancelPending}
-            >
-              Discard
-            </button>
+            <div className="btn-frame">
+              <button className="btn" type="submit" disabled={!savable || saving}>
+                {saving ? "Saving" : "Save"}
+              </button>
+            </div>
+            <div className="btn-frame">
+              <button
+                className="btn btn-secondary"
+                type="button"
+                disabled={saving}
+                onClick={cancelPending}
+              >
+                Discard
+              </button>
+            </div>
           </div>
         </form>
       )}

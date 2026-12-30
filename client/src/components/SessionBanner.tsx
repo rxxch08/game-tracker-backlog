@@ -20,17 +20,23 @@ export const SessionBanner = () => {
         </span>
         <div className="timer-actions">
           {active.startedAt !== null ? (
-            <button className="btn btn-secondary" type="button" onClick={pause}>
-              Pause
-            </button>
+            <div className="btn-frame">
+              <button className="btn btn-secondary" type="button" onClick={pause}>
+                Pause
+              </button>
+            </div>
           ) : (
-            <button className="btn btn-secondary" type="button" onClick={resume}>
-              Resume
-            </button>
+            <div className="btn-frame">
+              <button className="btn btn-secondary" type="button" onClick={resume}>
+                Resume
+              </button>
+            </div>
           )}
-          <button className="btn btn-secondary" type="button" onClick={stop}>
-            Stop
-          </button>
+          <div className="btn-frame">
+            <button className="btn btn-secondary" type="button" onClick={stop}>
+              Stop
+            </button>
+          </div>
         </div>
       </div>
     );
