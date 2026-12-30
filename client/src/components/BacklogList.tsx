@@ -229,17 +229,19 @@ export const BacklogList = ({
                         </select>
                       </div>
                     </div>
-                    <CommitNumberInput
-                      name={`hours-${entry.id}`}
-                      label="Hours played"
-                      value={entry.hoursPlayed}
-                      min={0}
-                      max={99999.9}
-                      disabled={mutatingId === entry.id}
-                      format={formatHours}
-                      onCommit={(hoursPlayed) => update(entry.id, { hoursPlayed })}
-                    />
-                    <SessionTimer entry={entry} onSaved={onSessionSaved} />
+                    <div className="entry-hours-cell">
+                      <CommitNumberInput
+                        name={`hours-${entry.id}`}
+                        label="Hours played"
+                        value={entry.hoursPlayed}
+                        min={0}
+                        max={99999.9}
+                        disabled={mutatingId === entry.id}
+                        format={formatHours}
+                        onCommit={(hoursPlayed) => update(entry.id, { hoursPlayed })}
+                      />
+                      <SessionTimer entry={entry} onSaved={onSessionSaved} />
+                    </div>
                     <div className="field">
                       <label htmlFor={`rating-${entry.id}`}>Rating</label>
                       <div className="input-frame">
@@ -265,11 +267,11 @@ export const BacklogList = ({
                     </div>
                   </div>
                   {confirmId === entry.id ? (
-                    <div className="confirm-actions">
+                    <div className="entry-actions confirm-actions">
                       <span className="muted">Delete this entry?</span>
                       <div className="btn-frame">
                         <button
-                          className="btn"
+                          className="btn btn-small"
                           type="button"
                           disabled={mutatingId === entry.id}
                           onClick={() => void remove(entry.id)}
@@ -279,7 +281,7 @@ export const BacklogList = ({
                       </div>
                       <div className="btn-frame">
                         <button
-                          className="btn btn-secondary"
+                          className="btn btn-secondary btn-small"
                           type="button"
                           onClick={() => setConfirmId(null)}
                         >
@@ -288,14 +290,16 @@ export const BacklogList = ({
                       </div>
                     </div>
                   ) : (
-                    <div className="btn-frame">
-                      <button
-                        className="btn btn-secondary"
-                        type="button"
-                        onClick={() => setConfirmId(entry.id)}
-                      >
-                        Delete
-                      </button>
+                    <div className="entry-actions">
+                      <div className="btn-frame">
+                        <button
+                          className="btn btn-secondary btn-small"
+                          type="button"
+                          onClick={() => setConfirmId(entry.id)}
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
