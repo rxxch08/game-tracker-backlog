@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiErrorMessage, deleteEntry, listEntries, updateEntry } from "../api/client.js";
 import type { Entry, EntryStatus, UpdateEntryInput } from "../api/types.js";
+import { useTimer } from "../context/TimerContext.js";
 import { CommitNumberInput } from "./CommitNumberInput.js";
+import { SessionTimer } from "./SessionTimer.js";
 import { StatusRing } from "./StatusRing.js";
 import { formatHours } from "../utils/numbers.js";
 import { hasMorePages, remainingItems } from "../utils/pagination.js";
@@ -13,10 +15,17 @@ const RATINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 type BacklogListProps = {
   version: number;
   onChanged: () => void;
+  onSessionSaved: () => void;
   onPlatformsChange?: (platforms: string[]) => void;
 };
 
-export const BacklogList = ({ version, onChanged, onPlatformsChange }: BacklogListProps) => {
+export const BacklogList = ({
+  version,
+  onChanged,
+  onSessionSaved,
+  onPlatformsChange,
+}: BacklogListProps) => {
+  const { removeForEntry } = useTimer();
   const [filter, setFilter] = useState<EntryStatus | "all">("all");
   const [entries, setEntries] = useState<Entry[]>([]);
   const [total, setTotal] = useState(0);
@@ -102,6 +111,7 @@ export const BacklogList = ({ version, onChanged, onPlatformsChange }: BacklogLi
     setError(null);
     try {
       await deleteEntry(id);
+      removeForEntry(id);
       setEntries((current) => current.filter((item) => item.id !== id));
       setTotal((current) => Math.max(current - 1, 0));
       setConfirmId(null);
@@ -229,6 +239,7 @@ export const BacklogList = ({ version, onChanged, onPlatformsChange }: BacklogLi
                       format={formatHours}
                       onCommit={(hoursPlayed) => update(entry.id, { hoursPlayed })}
                     />
+                    <SessionTimer entry={entry} onSaved={onSessionSaved} />
                     <div className="field">
                       <label htmlFor={`rating-${entry.id}`}>Rating</label>
                       <div className="input-frame">

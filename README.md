@@ -119,11 +119,12 @@ npm run dev
 - A single API client handles `401` by refreshing and replaying the request once. Concurrent requests and React StrictMode share the same in-flight refresh (the server detects refresh-token reuse).
 - Sign up, log in and protected home page; errors and loading states are shown with text as well as the status ring.
 - Authenticated header with the username and a Log out button.
-- The home page highlights your Backlog Clear Date, remaining hours, editable weekly hours (`PATCH /api/users/me`, saved on Enter or blur) and the count of games using an estimated duration (`GET /api/stats/clear-date`).
+- The home page highlights your Backlog Clear Date with "You'll clear your backlog on", the remaining hours and weekly pace, editable weekly hours (`PATCH /api/users/me`, saved on Enter or blur) and the count of games without playtime data (each counted as 10 h) from `GET /api/stats/clear-date`.
 - RAWG game search (`GET /api/games/search`) is debounced in the client to protect the API quota; results show which games are already in your list and can be added with `POST /api/entries`.
 - The backlog list (`GET /api/entries`, paginated with a "Load more" button based on `total`, `page` and `limit`) can be filtered by status; each entry lets you change its status, platform (from the game's `platforms`), hours played (saved on Enter or blur) and rating, or delete it after confirmation. Every change refreshes the Backlog Clear Date.
 - The roulette (`GET /api/roulette`) suggests a game for "I have X hours", optionally restricted to platforms already set on your backlog entries, and flags estimated remaining time.
 - Numeric edits (weekly hours, hours played) are only sent on Enter or blur; if saving fails, the server message is shown and the previous value is restored.
+- Each entry has a session timer (Start / Pause / Resume / Stop, `hh:mm:ss`) next to "Hours played", with a single active timer per user shown at the top of the page. Elapsed time is computed from timestamps and persisted per user in `localStorage` (no tokens), surviving reloads and background tabs. Stopping proposes an editable duration; only Save sends `PATCH /api/entries/:id` after re-reading `GET /api/entries/:id` and adding the duration rounded to `0.1 h` (`hours_played NUMERIC(6,1)`). Sessions under 6 minutes are not saved; a failed save keeps the session for retry. Deleting a game after confirmation also clears its timer.
 
 ## Profile
 

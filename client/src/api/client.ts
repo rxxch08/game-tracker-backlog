@@ -209,6 +209,9 @@ export const listEntries = (
   return request<EntriesResponse>(`/api/entries?${params.toString()}`);
 };
 
+export const getEntry = (id: string): Promise<{ entry: Entry }> =>
+  request<{ entry: Entry }>(`/api/entries/${encodeURIComponent(id)}`);
+
 export const updateEntry = (id: string, input: UpdateEntryInput): Promise<{ entry: Entry }> =>
   request<{ entry: Entry }>(`/api/entries/${encodeURIComponent(id)}`, {
     method: "PATCH",

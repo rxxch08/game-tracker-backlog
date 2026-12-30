@@ -327,17 +327,19 @@ describe("client API", () => {
     const updated = { ...listBody.entries[0], platform: "Switch", hoursPlayed: 3.5 };
     const fetchMock = stubFetch((url, init) => {
       if (url === "/api/entries?status=backlog&page=2&limit=20") return json(listBody);
+      if (url === "/api/entries/42" && !init?.method) return json({ entry: updated });
       if (url === "/api/entries/42" && init?.method === "PATCH") return json({ entry: updated });
       if (url === "/api/entries/42" && init?.method === "DELETE") return new Response(null, { status: 204 });
       throw new Error(`Unexpected request: ${url} ${init?.method}`);
     });
 
     await expect(api.listEntries({ status: "backlog", page: 2, limit: 20 })).resolves.toEqual(listBody);
+    await expect(api.getEntry("42")).resolves.toEqual({ entry: updated });
     await expect(api.updateEntry("42", { platform: "Switch", hoursPlayed: 3.5 })).resolves.toEqual({
       entry: updated,
     });
-    expect(fetchMock.mock.calls[1]?.[1]?.method).toBe("PATCH");
-    expect(fetchMock.mock.calls[1]?.[1]?.body).toBe(
+    expect(fetchMock.mock.calls[2]?.[1]?.method).toBe("PATCH");
+    expect(fetchMock.mock.calls[2]?.[1]?.body).toBe(
       JSON.stringify({ platform: "Switch", hoursPlayed: 3.5 }),
     );
     await expect(api.deleteEntry("42")).resolves.toBeUndefined();

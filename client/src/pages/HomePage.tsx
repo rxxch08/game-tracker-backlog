@@ -5,6 +5,7 @@ import { BacklogList } from "../components/BacklogList.js";
 import { CommitNumberInput } from "../components/CommitNumberInput.js";
 import { GameSearch } from "../components/GameSearch.js";
 import { RoulettePanel } from "../components/RoulettePanel.js";
+import { SessionBanner } from "../components/SessionBanner.js";
 import { StatusRing } from "../components/StatusRing.js";
 import {
   clearDateHeadline,
@@ -60,6 +61,7 @@ export const HomePage = () => {
 
   return (
     <section className="stack dashboard-hero">
+      <SessionBanner />
       {busy && <StatusRing state="loading" label={ringLabel} />}
       {!busy && error && <StatusRing state="error" label="Clear date unavailable" />}
       {error && (
@@ -114,6 +116,10 @@ export const HomePage = () => {
           <BacklogList
             version={backlogVersion}
             onChanged={() => void load()}
+            onSessionSaved={() => {
+              setBacklogVersion((version) => version + 1);
+              void load();
+            }}
             onPlatformsChange={setPlatforms}
           />
         </div>

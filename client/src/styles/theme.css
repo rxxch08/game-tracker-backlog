@@ -415,6 +415,94 @@ p {
   max-width: none;
 }
 
+.entry-fields > .session-timer {
+  grid-column: 1 / -1;
+}
+
+.session-timer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.timer-bar,
+.timer-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.timer-bar .btn {
+  font-size: 0.9rem;
+  padding: 0.45rem 1rem;
+}
+
+.timer-clock {
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1;
+}
+
+.timer-hint,
+.timer-note {
+  margin: 0;
+}
+
+.session-confirm {
+  background: var(--surface-deep);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1rem;
+}
+
+.session-confirm-title {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.session-fields {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.session-fields .input {
+  padding: 0.45rem 0.75rem;
+}
+
+.session-checkbox {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+}
+
+.session-banner {
+  align-items: center;
+  background: var(--surface-deep);
+  border: 1px solid var(--accent);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  padding: 0.85rem 1.25rem;
+}
+
+.timer-actions {
+  margin-left: auto;
+}
+
 .confirm-actions {
   align-items: center;
   display: flex;
