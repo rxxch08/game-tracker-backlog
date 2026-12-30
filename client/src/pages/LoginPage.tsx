@@ -42,7 +42,7 @@ export const LoginPage = () => {
       <aside className="auth-aside">
         <h1>Backlog Clear</h1>
         <p className="auth-tagline">Find out when you'll finally finish your list.</p>
-        <StatusRing state={ringState} label={ringLabel} size="hero" />
+        <StatusRing state={ringState} label={ringLabel} />
       </aside>
       <section className="panel stack auth-form-side">
         <h2>Log in</h2>
