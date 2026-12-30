@@ -142,8 +142,9 @@ export const BacklogList = ({
         {STATUS_FILTERS.map((option) => (
           <div className="btn-frame" key={option}>
             <button
-              className={`btn${filter === option ? "" : " btn-secondary"}`}
+              className={`btn filter-btn${filter === option ? "" : " btn-secondary"}`}
               type="button"
+              aria-pressed={filter === option}
               disabled={loading}
               onClick={() => setFilter(option)}
             >
